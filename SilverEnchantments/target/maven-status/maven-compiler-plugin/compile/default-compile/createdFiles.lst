@@ -1,0 +1,9 @@
+silverunter\Enchantments\util\EnchantRegistry$EnchantData.class
+silverunter\Enchantments\util\EnchantRegistry.class
+silverunter\Enchantments\EnchantCommand.class
+silverunter\Enchantments\Enchantments\LifeStealEnchantListener.class
+silverunter\Enchantments\Enchantments\VenomEnchantListener.class
+silverunter\Enchantments\SilverEnchantments.class
+silverunter\Enchantments\Enchantments\LightningEnchantListener.class
+silverunter\Enchantments\packet\EnchantPacketListener.class
+silverunter\Enchantments\util\EnchantPDCUtil.class

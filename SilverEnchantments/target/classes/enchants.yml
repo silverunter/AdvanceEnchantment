@@ -1,0 +1,15 @@
+enchants:
+  lighting:
+    display_name: "<reset>雷击"
+    max_level: 5
+    enabled: true
+
+  life_steal:
+    display_name: "<reset>吸血"
+    max_level: 3
+    enabled: true
+
+  venom_aspect:
+    display_name: "<reset>剧毒附加"
+    max_level: 3
+    enabled: true

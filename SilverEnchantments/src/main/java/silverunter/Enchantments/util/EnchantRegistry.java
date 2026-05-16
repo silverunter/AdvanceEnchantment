@@ -2,8 +2,10 @@ package silverunter.Enchantments.util;
 
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -11,55 +13,107 @@ import java.util.*;
 
 public class EnchantRegistry {
 
-    public record EnchantData(String id, String displayName, int maxLevel, boolean enabled) {}
+    public record EnchantData(
+            String id,
+            String displayName,
+            int maxLevel,
+            boolean enabled,
+            Set<Material> applicableMaterials,
+            EnchantSources sources
+    ) {
+    }
+
+    public record AcquisitionSettings(
+            int villagerMaxTradesPerLibrarian,
+            List<String> lootTableFilters
+    ) {
+        public boolean matchesLootTable(String lootTableKey) {
+            if (lootTableFilters == null || lootTableFilters.isEmpty()) {
+                return true;
+            }
+            if (lootTableKey == null) {
+                return false;
+            }
+            String key = lootTableKey.toLowerCase(Locale.ROOT);
+            return lootTableFilters.stream()
+                    .anyMatch(filter -> key.contains(filter.toLowerCase(Locale.ROOT)));
+        }
+    }
 
     private static final Map<String, EnchantData> ENCHANTS = new HashMap<>();
     private static final MiniMessage MINI_MESSAGE = MiniMessage.miniMessage();
+    private static AcquisitionSettings acquisitionSettings = new AcquisitionSettings(2, List.of());
 
-    // ✅ 必须加上 .section()
     private static final LegacyComponentSerializer LEGACY_SERIALIZER = LegacyComponentSerializer.builder()
-            .character(LegacyComponentSerializer.SECTION_CHAR) // 明确指定使用 § 符号
-            .hexColors() // 开启 Hex 颜色支持
-            .useUnusualXRepeatedCharacterHexFormat() // 适配某些特定版本的包处理
+            .character(LegacyComponentSerializer.SECTION_CHAR)
+            .hexColors()
+            .useUnusualXRepeatedCharacterHexFormat()
             .build();
 
     public static void load(JavaPlugin plugin) {
         ENCHANTS.clear();
         File file = new File(plugin.getDataFolder(), "enchants.yml");
-        if (!file.exists()) plugin.saveResource("enchants.yml", false);
+        if (!file.exists()) {
+            plugin.saveResource("enchants.yml", false);
+        }
 
         YamlConfiguration config = YamlConfiguration.loadConfiguration(file);
-        ConfigurationSection section = config.getConfigurationSection("enchants");
+        loadAcquisitionSettings(config.getConfigurationSection("acquisition"));
 
+        ConfigurationSection section = config.getConfigurationSection("enchants");
         if (section != null) {
             for (String id : section.getKeys(false)) {
-                String path = id + ".";
-                register(id, section.getString(path + "display_name", id),
-                        section.getInt(path + "max_level", 10),
-                        section.getBoolean(path + "enabled", true));
+                ConfigurationSection enchantSection = section.getConfigurationSection(id);
+                if (enchantSection == null) {
+                    continue;
+                }
+                List<String> applicable = enchantSection.getStringList("applicable");
+                register(
+                        id,
+                        enchantSection.getString("display_name", id),
+                        enchantSection.getInt("max_level", 10),
+                        enchantSection.getBoolean("enabled", true),
+                        EnchantApplicability.parseApplicable(applicable),
+                        EnchantSources.fromConfig(enchantSection)
+                );
             }
         }
     }
 
-    private static void register(String id, String name, int max, boolean enabled) {
-        ENCHANTS.put(id.toLowerCase(), new EnchantData(id.toLowerCase(), name, max, enabled));
+    private static void loadAcquisitionSettings(ConfigurationSection acquisition) {
+        if (acquisition == null) {
+            acquisitionSettings = new AcquisitionSettings(2, List.of());
+            return;
+        }
+        ConfigurationSection villager = acquisition.getConfigurationSection("villager");
+        int maxTrades = villager != null ? villager.getInt("max_trades_per_librarian", 2) : 2;
+        ConfigurationSection loot = acquisition.getConfigurationSection("loot");
+        List<String> filters = loot != null ? loot.getStringList("loot_tables") : List.of();
+        acquisitionSettings = new AcquisitionSettings(maxTrades, filters);
+    }
+
+    private static void register(
+            String id,
+            String name,
+            int max,
+            boolean enabled,
+            Set<Material> applicable,
+            EnchantSources sources
+    ) {
+        ENCHANTS.put(id.toLowerCase(), new EnchantData(
+                id.toLowerCase(), name, max, enabled, applicable, sources
+        ));
     }
 
     public static String getDisplayName(String id) {
         return get(id).map(data -> parseAdvancedColor(data.displayName())).orElse(id);
     }
 
-    /**
-     * 极致丝滑转换逻辑
-     */
     private static String parseAdvancedColor(String message) {
-        if (message == null || message.isEmpty()) return "";
-
-        // ✅ 技巧：如果文字非常短（如2-3个字），
-        // MiniMessage 默认分配的颜色点很少。我们可以通过这种方式强制转换。
+        if (message == null || message.isEmpty()) {
+            return "";
+        }
         var component = MINI_MESSAGE.deserialize(message);
-
-        // 使用开启了 hexColors 的序列化器，它会为每一个可能的字符生成单独的 §x 代码
         return LEGACY_SERIALIZER.serialize(component);
     }
 
@@ -67,5 +121,30 @@ public class EnchantRegistry {
         return Optional.ofNullable(ENCHANTS.get(id.toLowerCase()));
     }
 
-    public static Set<String> getRegisteredIds() { return ENCHANTS.keySet(); }
+    public static Set<String> getRegisteredIds() {
+        return ENCHANTS.keySet();
+    }
+
+    public static Collection<EnchantData> getAllEnabled() {
+        return ENCHANTS.values().stream().filter(EnchantData::enabled).toList();
+    }
+
+    public static AcquisitionSettings getAcquisitionSettings() {
+        return acquisitionSettings;
+    }
+
+    public static ItemStack createEnchantedBook(String enchantId, int level) {
+        Optional<EnchantData> enchantOpt = get(enchantId);
+        if (enchantOpt.isEmpty()) {
+            return null;
+        }
+        EnchantData data = enchantOpt.get();
+        if (!data.enabled() || !data.sources().book()) {
+            return null;
+        }
+        int finalLevel = Math.max(1, Math.min(level, data.maxLevel()));
+        ItemStack book = new ItemStack(Material.ENCHANTED_BOOK);
+        EnchantPDCUtil.setEnchant(book, data.id(), finalLevel);
+        return book;
+    }
 }

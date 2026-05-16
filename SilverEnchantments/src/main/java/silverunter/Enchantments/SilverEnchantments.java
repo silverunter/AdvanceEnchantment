@@ -5,6 +5,10 @@ import org.bukkit.plugin.java.JavaPlugin;
 import silverunter.Enchantments.Enchantments.LifeStealEnchantListener;
 import silverunter.Enchantments.Enchantments.LightningEnchantListener;
 import silverunter.Enchantments.Enchantments.VenomEnchantListener;
+import silverunter.Enchantments.acquisition.AnvilEnchantListener;
+import silverunter.Enchantments.acquisition.EnchantTableListener;
+import silverunter.Enchantments.acquisition.LootEnchantListener;
+import silverunter.Enchantments.acquisition.VillagerEnchantListener;
 import silverunter.Enchantments.packet.EnchantPacketListener;
 import silverunter.Enchantments.util.EnchantPDCUtil;
 import silverunter.Enchantments.util.EnchantRegistry;
@@ -26,5 +30,9 @@ public final class SilverEnchantments extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new LightningEnchantListener(), this);
         getServer().getPluginManager().registerEvents(new VenomEnchantListener(), this);
         getServer().getPluginManager().registerEvents(new LifeStealEnchantListener(), this);
+        getServer().getPluginManager().registerEvents(new EnchantTableListener(), this);
+        getServer().getPluginManager().registerEvents(new AnvilEnchantListener(), this);
+        getServer().getPluginManager().registerEvents(new VillagerEnchantListener(this), this);
+        getServer().getPluginManager().registerEvents(new LootEnchantListener(), this);
     }
 }

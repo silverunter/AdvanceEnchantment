@@ -10,6 +10,7 @@ import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientCr
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSetSlot;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerWindowItems;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
+import org.bukkit.ChatColor;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import silverunter.Enchantments.util.EnchantPDCUtil;
@@ -102,28 +103,14 @@ public class EnchantPacketListener extends PacketListenerAbstract {
         ItemMeta meta = item.getItemMeta();
         if (meta == null) return null;
 
-        // --- 新增：处理物品标题颜色 ---
-        // 获取物品当前的名字（如果没有改过名，则获取默认译名）
-        String currentName = meta.hasDisplayName() ? meta.getDisplayName() : null;
-
-        // 如果名字还没被这个插件染过色，我们就给它染上颜色（比如浅紫色 §d）
-        // 或者你可以根据附魔类型来决定颜色
-        if (currentName == null || !currentName.startsWith("§")) {
-            // 获取物品类型的默认名称（例如：下界合金剑）
-            String baseName = meta.hasDisplayName() ? meta.getDisplayName() : getFriendlyName(item.getType());
-            meta.setDisplayName("§d" + baseName); // 强制改为浅紫色
-        }
-
-        // --- 原有的 Lore 处理逻辑 ---
         List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
         lore.removeIf(line -> line.contains(IDENTIFIER));
 
         int index = 0;
         for (Map.Entry<String, Integer> entry : enchants.entrySet()) {
-            String name = EnchantRegistry.getDisplayName(entry.getKey());
+            String plainName = ChatColor.stripColor(EnchantRegistry.getDisplayName(entry.getKey()));
             String levelRoman = toRoman(entry.getValue());
-            // 确保这里不要在 name 前面加 §7，否则渐变会失效
-            String line = name + " §7" + levelRoman + IDENTIFIER;
+            String line = "§7" + plainName + " §7" + levelRoman + IDENTIFIER;
             lore.add(index++, line);
         }
 
@@ -131,13 +118,6 @@ public class EnchantPacketListener extends PacketListenerAbstract {
         meta.setEnchantmentGlintOverride(true);
         item.setItemMeta(meta);
         return item;
-    }
-
-    // 辅助方法：获取物品的默认名称
-    private String getFriendlyName(org.bukkit.Material material) {
-        // 简单的转换逻辑，实际开发中建议用 Paper 的 TranslatableComponent
-        String name = material.name().toLowerCase().replace("_", " ");
-        return name.substring(0, 1).toUpperCase() + name.substring(1);
     }
 
     // ==========================================

@@ -10,6 +10,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import silverunter.Enchantments.util.EnchantApplicability;
 import silverunter.Enchantments.util.EnchantPDCUtil;
 import silverunter.Enchantments.util.EnchantRegistry;
 
@@ -27,7 +28,7 @@ public class EnchantCommand implements CommandExecutor, TabCompleter {
 
     @Override
     public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (!sender.hasPermission("customenchant.admin")) {
+        if (!sender.hasPermission("silverenchant.admin")) {
             sender.sendMessage("§c你没有权限这么做。");
             return true;
         }
@@ -45,7 +46,7 @@ public class EnchantCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length < 2) {
-            player.sendMessage("§7用法: /ce <附魔ID> <等级> 或 /ce reload");
+            player.sendMessage("§7用法: /se <附魔ID> <等级> 或 /se reload");
             return true;
         }
 
@@ -77,6 +78,20 @@ public class EnchantCommand implements CommandExecutor, TabCompleter {
         ItemStack item = player.getInventory().getItemInMainHand();
         if (item.getType() == Material.AIR) {
             player.sendMessage("§c你手里没有拿着任何东西！");
+            return true;
+        }
+
+        boolean isBook = item.getType() == Material.ENCHANTED_BOOK || item.getType() == Material.BOOK;
+        if (isBook) {
+            if (!data.sources().book()) {
+                player.sendMessage("§c该附魔不支持附魔书！");
+                return true;
+            }
+            if (item.getType() == Material.BOOK && level > 0) {
+                item.setType(Material.ENCHANTED_BOOK);
+            }
+        } else if (!EnchantApplicability.canApply(item, data)) {
+            player.sendMessage("§c该附魔不能应用在此物品上！");
             return true;
         }
 

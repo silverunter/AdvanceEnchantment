@@ -1,8 +1,16 @@
+D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\acquisition\AnvilEnchantListener.java
+D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\acquisition\EnchantTableListener.java
+D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\acquisition\LootEnchantListener.java
+D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\acquisition\VillagerEnchantListener.java
 D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\EnchantCommand.java
 D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\Enchantments\LifeStealEnchantListener.java
 D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\Enchantments\LightningEnchantListener.java
 D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\Enchantments\VenomEnchantListener.java
 D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\packet\EnchantPacketListener.java
 D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\SilverEnchantments.java
+D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\util\EnchantApplicability.java
+D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\util\EnchantMergeUtil.java
 D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\util\EnchantPDCUtil.java
 D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\util\EnchantRegistry.java
+D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\util\EnchantRollUtil.java
+D:\code\AdvanceEnchant\SilverEnchantments\src\main\java\silverunter\Enchantments\util\EnchantSources.java

@@ -1,15 +1,93 @@
+# 自定义附魔定义
+# applicable: 可附魔物品类别 (SWORD, AXE, BOW, CROSSBOW, TRIDENT, MACE, HELMET, CHESTPLATE, LEGGINGS, BOOTS)
+# sources: 各获取途径开关与概率/等级范围
+
+acquisition:
+  villager:
+    max_trades_per_librarian: 2
+  loot:
+  # 留空则对所有战利品表生效；填写则仅匹配列出的 loot table key（部分匹配）
+  # loot_tables:
+  #   - minecraft:chests/simple_dungeon
+
 enchants:
   lighting:
     display_name: "<reset>雷击"
     max_level: 5
     enabled: true
+    applicable:
+      - SWORD
+      - AXE
+    sources:
+      enchanting_table:
+        enabled: true
+        chance: 0.15
+        min_level: 1
+        max_level: 3
+      anvil: true
+      book: true
+      villager:
+        enabled: true
+        weight: 10
+        min_level: 1
+        max_level: 3
+        emerald_cost: 16
+      loot:
+        enabled: true
+        chance: 0.10
+        min_level: 1
+        max_level: 2
 
   life_steal:
     display_name: "<reset>吸血"
     max_level: 3
     enabled: true
+    applicable:
+      - SWORD
+      - AXE
+    sources:
+      enchanting_table:
+        enabled: true
+        chance: 0.12
+        min_level: 1
+        max_level: 2
+      anvil: true
+      book: true
+      villager:
+        enabled: true
+        weight: 8
+        min_level: 1
+        max_level: 2
+        emerald_cost: 22
+      loot:
+        enabled: true
+        chance: 0.08
+        min_level: 1
+        max_level: 2
 
   venom_aspect:
     display_name: "<reset>剧毒附加"
     max_level: 3
     enabled: true
+    applicable:
+      - SWORD
+      - AXE
+    sources:
+      enchanting_table:
+        enabled: true
+        chance: 0.12
+        min_level: 1
+        max_level: 2
+      anvil: true
+      book: true
+      villager:
+        enabled: true
+        weight: 8
+        min_level: 1
+        max_level: 2
+        emerald_cost: 20
+      loot:
+        enabled: true
+        chance: 0.08
+        min_level: 1
+        max_level: 2

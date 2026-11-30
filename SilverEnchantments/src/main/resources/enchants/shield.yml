@@ -1,0 +1,40 @@
+id: shield
+display-name: "<gradient:#93c5fd:#3b82f6>护盾</gradient>"
+description:
+  - "<gray>受到伤害时吸收 <blue>%absorb%</blue> 点伤害"
+  - "<gray>单次最多吸收伤害的 <white>%max%%</white>"
+max-level: 3
+rarity: rare
+type: normal
+# 护甲四件套都可以附魔，多件会叠加
+targets: [HELMET, CHESTPLATE, LEGGINGS, BOOTS]
+
+placeholder:
+  absorb: "2 * %level%"
+  max: "80"
+
+acquisition:
+  enchanting-table:
+    enabled: true
+    weight: 12
+    min-level: 1
+    max-level: 2
+  villager:
+    enabled: true
+    weight: 10
+    price: 24
+    min-level: 1
+    max-level: 2
+  loot:
+    enabled: true
+    weight: 9
+    min-level: 1
+    max-level: 2
+  anvil: true
+  book: true
+
+effects:
+  - id: absorb
+    triggers: [take_damage]
+    amount: "%absorb%"
+    max-percent: "%max% / 100"

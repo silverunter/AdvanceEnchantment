@@ -1,0 +1,30 @@
+# 稀有度定义
+# color: MiniMessage 颜色（决定附魔名与 Lore 颜色）
+# weight: 附魔获取途径未单独配置 weight 时使用的默认权重
+# order: 排序权重，越小越靠前
+rarities:
+  common:
+    display-name: "普通"
+    color: "<gray>"
+    weight: 100
+    order: 1
+  uncommon:
+    display-name: "优秀"
+    color: "<green>"
+    weight: 60
+    order: 2
+  rare:
+    display-name: "稀有"
+    color: "<aqua>"
+    weight: 30
+    order: 3
+  epic:
+    display-name: "史诗"
+    color: "<light_purple>"
+    weight: 12
+    order: 4
+  legendary:
+    display-name: "传说"
+    color: "<gold>"
+    weight: 4
+    order: 5

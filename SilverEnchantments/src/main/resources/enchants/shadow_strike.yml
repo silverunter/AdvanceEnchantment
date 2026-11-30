@@ -1,0 +1,51 @@
+id: shadow_strike
+display-name: "<gradient:#6b7280:#a78bfa>影袭</gradient>"
+description:
+  - "<gray>处于隐身状态时，攻击伤害提高 <light_purple>%bonus%%</light_purple>"
+max-level: 3
+rarity: epic
+type: special
+targets: [SWORD, AXE]
+
+placeholder:
+  bonus: "50 * %level%"
+
+conditions:
+  - id: has-potion-effect
+    effect: invisibility
+    target: self
+
+acquisition:
+  enchanting-table:
+    enabled: true
+    weight: 8
+    min-level: 1
+    max-level: 2
+  villager:
+    enabled: true
+    weight: 6
+    price: 30
+    min-level: 1
+    max-level: 2
+  loot:
+    enabled: true
+    weight: 6
+    min-level: 1
+    max-level: 2
+  anvil: true
+  book: true
+
+effects:
+  - id: damage_multiplier
+    triggers: [melee_attack]
+    multiplier: "1 + %bonus% / 100"
+  - id: particle
+    triggers: [melee_attack]
+    particle: smoke
+    count: 12
+    offset: 0.4
+  - id: sound
+    triggers: [melee_attack]
+    sound: entity.enderman.teleport
+    volume: 0.5
+    pitch: 1.6

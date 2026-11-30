@@ -1,9 +1,0 @@
-name: SilverEnchantments
-version: '1.0-SNAPSHOT'
-main: silverunter.Enchantments.SilverEnchantments
-
-api-version: '1.21'
-commands:
-  se:
-    description: 用于测试自定义附魔是否可用
-    permission: silverenchant.admin

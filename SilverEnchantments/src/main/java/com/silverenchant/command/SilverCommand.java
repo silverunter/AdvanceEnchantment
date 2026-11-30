@@ -1,0 +1,409 @@
+package com.silverenchant.command;
+
+import com.silverenchant.SilverEnchantments;
+import com.silverenchant.enchant.EnchantDefinition;
+import com.silverenchant.enchant.EnchantService;
+import com.silverenchant.enchant.EnchantStorage;
+import com.silverenchant.enchant.EnchantTargets;
+import com.silverenchant.gui.EnchantBrowserGui;
+import com.silverenchant.gui.EquipmentGui;
+import com.silverenchant.text.Text;
+import com.silverenchant.util.ItemUtils;
+import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabExecutor;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+
+public final class SilverCommand implements TabExecutor {
+
+    private static final List<String> SUBCOMMANDS = List.of(
+            "help", "list", "info", "apply", "remove", "give", "book", "equipment", "reload");
+
+    private final SilverEnchantments plugin;
+
+    public SilverCommand(SilverEnchantments plugin) {
+        this.plugin = plugin;
+    }
+
+    @Override
+    public boolean onCommand(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label,
+                             @NotNull String[] args) {
+        String name = command.getName().toLowerCase(Locale.ROOT);
+        if (name.equals("enchantbook")) {
+            return openBook(sender);
+        }
+        if (name.equals("enchanthelp")) {
+            sendHelp(sender);
+            return true;
+        }
+
+        if (args.length == 0) {
+            sendHelp(sender);
+            return true;
+        }
+
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        switch (sub) {
+            case "help" -> sendHelp(sender);
+            case "list" -> list(sender, args);
+            case "info" -> info(sender, args);
+            case "apply" -> apply(sender, args);
+            case "remove" -> remove(sender, args);
+            case "give" -> give(sender, args);
+            case "book" -> openBook(sender);
+            case "equipment" -> openEquipment(sender);
+            case "reload" -> reload(sender);
+            default -> plugin.messages().send(sender, "usage", "usage", "/se help");
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------
+
+    private void sendHelp(CommandSender sender) {
+        plugin.messages().sendList(sender, "help-header");
+        plugin.messages().sendList(sender, "help");
+        sender.sendMessage(Text.parse("<dark_gray>共加载 <white>" + plugin.enchants().size() + "</white> 个附魔"));
+    }
+
+    private void list(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("silverenchant.use")) {
+            plugin.messages().send(sender, "no-permission");
+            return;
+        }
+
+        int page = 1;
+        if (args.length >= 2) {
+            try {
+                page = Math.max(1, Integer.parseInt(args[1]));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
+        List<EnchantDefinition> all = new ArrayList<>(plugin.enchants().all());
+        all.sort((first, second) -> first.id().compareTo(second.id()));
+        int perPage = 10;
+        int pages = Math.max(1, (all.size() + perPage - 1) / perPage);
+        page = Math.min(page, pages);
+
+        plugin.messages().send(sender, "list-header", "count", all.size());
+        int start = (page - 1) * perPage;
+        for (int index = start; index < Math.min(all.size(), start + perPage); index++) {
+            EnchantDefinition definition = all.get(index);
+            plugin.messages().sendRaw(sender, "list-entry",
+                    "name", definition.rarity().color() + definition.displayName(),
+                    "id", definition.id(),
+                    "max", definition.maxLevel());
+        }
+        plugin.messages().sendRaw(sender, "list-footer",
+                "page", page, "pages", pages, "next", Math.min(pages, page + 1));
+    }
+
+    private void info(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("silverenchant.use")) {
+            plugin.messages().send(sender, "no-permission");
+            return;
+        }
+        if (args.length < 2) {
+            plugin.messages().send(sender, "usage", "usage", "/se info <id>");
+            return;
+        }
+
+        EnchantDefinition definition = plugin.enchants().get(args[1]);
+        if (definition == null) {
+            plugin.messages().send(sender, "unknown-enchant", "id", args[1]);
+            return;
+        }
+
+        plugin.messages().sendRaw(sender, "info-header", "name", definition.rarity().color() + definition.displayName());
+        line(sender, "ID", definition.id());
+        line(sender, "稀有度", definition.rarity().displayName());
+        line(sender, "最高等级", String.valueOf(definition.maxLevel()));
+        line(sender, "适用", String.join("、", EnchantTargets.describe(definition.targets())));
+        line(sender, "冲突", definition.conflicts().isEmpty() ? "无" : String.join("、", definition.conflicts()));
+        line(sender, "效果数量", String.valueOf(definition.effects().size()));
+        line(sender, "状态", definition.enabled() ? "启用" : "禁用");
+        if (!definition.description().isEmpty()) {
+            sender.sendMessage(Text.parse("<dark_gray>描述:"));
+            for (String description : definition.descriptionAt(1)) {
+                sender.sendMessage(Text.parse("<gray>  " + description));
+            }
+        }
+    }
+
+    private void line(CommandSender sender, String key, String value) {
+        plugin.messages().sendRaw(sender, "info-line", "key", key, "value", value);
+    }
+
+    private void apply(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            plugin.messages().send(sender, "player-only");
+            return;
+        }
+        if (!player.hasPermission("silverenchant.admin")) {
+            plugin.messages().send(player, "no-permission");
+            return;
+        }
+        if (args.length < 2) {
+            plugin.messages().send(player, "usage", "usage", "/se apply <id> [等级]");
+            return;
+        }
+
+        EnchantDefinition definition = plugin.enchants().get(args[1]);
+        if (definition == null) {
+            plugin.messages().send(player, "unknown-enchant", "id", args[1]);
+            return;
+        }
+
+        int level = definition.maxLevel();
+        if (args.length >= 3) {
+            try {
+                level = Integer.parseInt(args[2]);
+            } catch (NumberFormatException exception) {
+                plugin.messages().send(player, "invalid-level", "max", definition.maxLevel());
+                return;
+            }
+        }
+        level = Math.max(1, Math.min(level, definition.maxLevel()));
+
+        ItemStack item = player.getInventory().getItemInMainHand();
+        if (ItemUtils.isEmpty(item)) {
+            plugin.messages().send(player, "no-item");
+            return;
+        }
+
+        EnchantService.Result result = plugin.service().apply(item, definition, level, player, true);
+        report(player, definition, level, result, item);
+    }
+
+    private void remove(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            plugin.messages().send(sender, "player-only");
+            return;
+        }
+        if (!player.hasPermission("silverenchant.admin")) {
+            plugin.messages().send(player, "no-permission");
+            return;
+        }
+        if (args.length < 2) {
+            plugin.messages().send(player, "usage", "usage", "/se remove <id|all>");
+            return;
+        }
+
+        ItemStack item = player.getInventory().getItemInMainHand();
+        if (ItemUtils.isEmpty(item)) {
+            plugin.messages().send(player, "no-item");
+            return;
+        }
+
+        if (args[1].equalsIgnoreCase("all")) {
+            EnchantStorage.clear(item);
+            plugin.messages().send(player, "removed-all");
+            return;
+        }
+
+        EnchantDefinition definition = plugin.enchants().get(args[1]);
+        if (definition == null) {
+            plugin.messages().send(player, "unknown-enchant", "id", args[1]);
+            return;
+        }
+        if (plugin.service().remove(item, definition.id())) {
+            plugin.messages().send(player, "removed", "name", definition.displayName());
+        } else {
+            plugin.messages().send(player, "nothing-to-remove", "name", definition.displayName());
+        }
+    }
+
+    private void give(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("silverenchant.admin")) {
+            plugin.messages().send(sender, "no-permission");
+            return;
+        }
+        if (args.length < 3) {
+            plugin.messages().send(sender, "usage", "usage", "/se give <玩家> <id> [等级] [数量]");
+            return;
+        }
+
+        Player target = Bukkit.getPlayerExact(args[1]);
+        if (target == null) {
+            plugin.messages().send(sender, "unknown-player", "player", args[1]);
+            return;
+        }
+
+        EnchantDefinition definition = plugin.enchants().get(args[2]);
+        if (definition == null) {
+            plugin.messages().send(sender, "unknown-enchant", "id", args[2]);
+            return;
+        }
+
+        int level = definition.maxLevel();
+        if (args.length >= 4) {
+            try {
+                level = Integer.parseInt(args[3]);
+            } catch (NumberFormatException exception) {
+                plugin.messages().send(sender, "invalid-level", "max", definition.maxLevel());
+                return;
+            }
+        }
+        level = Math.max(1, Math.min(level, definition.maxLevel()));
+
+        int amount = 1;
+        if (args.length >= 5) {
+            try {
+                amount = Math.max(1, Math.min(64, Integer.parseInt(args[4])));
+            } catch (NumberFormatException ignored) {
+            }
+        }
+
+        boolean dropped = plugin.service().giveBook(target, definition, level, amount);
+        plugin.messages().send(sender, "gave",
+                "player", target.getName(),
+                "amount", amount,
+                "name", definition.displayName(),
+                "level", level);
+        if (dropped) {
+            plugin.messages().send(target, "inventory-full");
+        }
+    }
+
+    private boolean openBook(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            plugin.messages().send(sender, "player-only");
+            return true;
+        }
+        if (!player.hasPermission("silverenchant.use")) {
+            plugin.messages().send(player, "no-permission");
+            return true;
+        }
+        new EnchantBrowserGui(plugin, player).open();
+        return true;
+    }
+
+    private void openEquipment(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            plugin.messages().send(sender, "player-only");
+            return;
+        }
+        if (!player.hasPermission("silverenchant.use")) {
+            plugin.messages().send(player, "no-permission");
+            return;
+        }
+        new EquipmentGui(plugin, player).open();
+    }
+
+    private void reload(CommandSender sender) {
+        if (!sender.hasPermission("silverenchant.admin")) {
+            plugin.messages().send(sender, "no-permission");
+            return;
+        }
+        plugin.reload();
+        plugin.messages().send(sender, "reloaded", "count", plugin.enchants().size());
+    }
+
+    private void report(Player player, EnchantDefinition definition, int level,
+                        EnchantService.Result result, ItemStack item) {
+        switch (result) {
+            case SUCCESS -> plugin.messages().send(player, "applied",
+                    "name", definition.displayName(), "level", level);
+            case DISABLED -> plugin.messages().send(player, "disabled");
+            case NOT_APPLICABLE -> plugin.messages().send(player, "not-applicable",
+                    "name", definition.displayName());
+            case NO_BOOK_SUPPORT -> plugin.messages().send(player, "no-book");
+            case CONFLICT -> plugin.messages().send(player, "conflict",
+                    "conflicts", String.join("、", plugin.enchants().conflictsOn(item, definition)));
+            case LIMIT_REACHED -> plugin.messages().send(player, "limit-reached",
+                    "limit", plugin.config().maxEnchantsPerItem());
+            case CANCELLED -> plugin.messages().send(player, "cancelled");
+        }
+    }
+
+    // ------------------------------------------------------------------
+
+    @Override
+    public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
+                                      @NotNull String alias, @NotNull String[] args) {
+        String name = command.getName().toLowerCase(Locale.ROOT);
+        if (name.equals("enchantbook") || name.equals("enchanthelp")) {
+            return List.of();
+        }
+
+        if (args.length == 1) {
+            String input = args[0].toLowerCase(Locale.ROOT);
+            List<String> result = new ArrayList<>();
+            for (String sub : SUBCOMMANDS) {
+                if (sub.startsWith(input) && allowed(sender, sub)) {
+                    result.add(sub);
+                }
+            }
+            return result;
+        }
+
+        if (args.length == 2) {
+            switch (args[0].toLowerCase(Locale.ROOT)) {
+                case "info", "apply" -> {
+                    return ids(args[1]);
+                }
+                case "remove" -> {
+                    List<String> result = ids(args[1]);
+                    if ("all".startsWith(args[1].toLowerCase(Locale.ROOT))) {
+                        result.add("all");
+                    }
+                    return result;
+                }
+                case "give" -> {
+                    return Bukkit.getOnlinePlayers().stream()
+                            .map(Player::getName)
+                            .filter(player -> player.toLowerCase(Locale.ROOT).startsWith(args[1].toLowerCase(Locale.ROOT)))
+                            .toList();
+                }
+                default -> {
+                    return List.of();
+                }
+            }
+        }
+
+        if (args.length == 3 && args[0].equalsIgnoreCase("give")) {
+            return ids(args[2]);
+        }
+        if (args.length == 4 && args[0].equalsIgnoreCase("give")) {
+            EnchantDefinition definition = plugin.enchants().get(args[2]);
+            return definition == null ? List.of() : levels(definition);
+        }
+        return List.of();
+    }
+
+    private boolean allowed(CommandSender sender, String sub) {
+        return switch (sub) {
+            case "apply", "remove", "give", "reload" -> sender.hasPermission("silverenchant.admin");
+            default -> sender.hasPermission("silverenchant.use");
+        };
+    }
+
+    private List<String> ids(String input) {
+        String prefix = input.toLowerCase(Locale.ROOT);
+        Collection<EnchantDefinition> all = plugin.enchants().all();
+        List<String> result = new ArrayList<>();
+        for (EnchantDefinition definition : all) {
+            if (definition.id().startsWith(prefix)) {
+                result.add(definition.id());
+            }
+        }
+        return result;
+    }
+
+    private List<String> levels(EnchantDefinition definition) {
+        List<String> levels = new ArrayList<>();
+        for (int level = 1; level <= definition.maxLevel(); level++) {
+            levels.add(String.valueOf(level));
+        }
+        return levels;
+    }
+}

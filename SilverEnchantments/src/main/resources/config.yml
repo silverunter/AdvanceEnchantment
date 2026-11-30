@@ -1,0 +1,81 @@
+# ==========================================================
+#  SilverEnchantments v2 配置文件
+#  附魔本体在 enchants/ 目录，每个附魔一个 yml 文件
+# ==========================================================
+
+settings:
+  # 输出更多调试日志（附魔触发、表达式异常等）
+  debug: false
+  # 单件物品最多可以叠加多少个自定义附魔，0 = 不限制
+  max-enchants-per-item: 6
+
+# 物品 Lore 展示
+display:
+  enabled: true
+  # 可用占位符: <rarity> %name% %level% %max_level% %rarity% %id%
+  format: "<rarity>%name% %level%"
+  # 是否在附魔名下方显示该等级的描述
+  description: true
+  # 物品上的附魔数量超过该值时不再显示描述，避免 Lore 过长
+  description-threshold: 6
+  description-prefix: "<dark_gray>  "
+  # 等级显示为罗马数字，超过阈值后使用阿拉伯数字
+  numerals: true
+  numeral-threshold: 10
+  # 有自定义附魔时让物品发光
+  glow: true
+
+# 附魔台
+enchanting-table:
+  enabled: true
+  # 第一次抽取命中的基础概率
+  base-chance: 0.55
+  # 单次附魔最多附加几个自定义附魔
+  max-enchants: 3
+  # 第 n 个附魔的概率 = base-chance / chance-reduction^n
+  chance-reduction: 2.5
+  # 给附魔书附魔时的概率倍率
+  book-multiplier: 0.5
+  # 等级曲线，越大越偏向低等级
+  level-curve: 1.6
+  # 附魔台能获得的最高等级（受单个附魔 max-level 限制）
+  max-level: 30
+
+# 村民（图书管理员）
+villager:
+  enabled: true
+  # 保留原版附魔书交易的概率
+  pass-through-chance: 0.25
+  # 每个图书管理员最多生成多少个自定义附魔书交易
+  max-trades: 2
+
+# 战利品箱 / 钓鱼 / 生物掉落 / 袭击
+loot:
+  enabled: true
+  # 每件战利品获得自定义附魔的概率
+  chance: 0.18
+  # 单件战利品最多附加几个自定义附魔
+  max-enchants: 2
+  # 只对匹配的战利品表生效（子串匹配），留空表示全部
+  filters: []
+  # 示例:
+  # filters:
+  #   - chests/simple_dungeon
+  #   - gameplay/fishing
+
+# 铁砧
+anvil:
+  enabled: true
+  # 每个成功附加的附魔额外消耗的基础经验
+  base-cost: 4
+  # 每级额外经验
+  cost-per-level: 2
+  # 允许的最大维修费用（显示层），-1 表示使用默认
+  max-repair-cost: 40
+  # 单件物品的自定义附魔上限，-1 = 不限制
+  enchant-limit: -1
+
+# 拖放附魔：手持附魔书右键背包物品
+drag-and-drop:
+  enabled: false
+  cost-levels: 1

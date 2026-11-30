@@ -1,0 +1,45 @@
+id: soul_harvest
+display-name: "<gradient:#60a5fa:#a78bfa>吸魂</gradient>"
+description:
+  - "<gray>击杀生物额外获得 <aqua>%xp%</aqua> 点经验"
+  - "<gray>并获得 <white>%seconds%</white> 秒力量 I"
+max-level: 3
+rarity: uncommon
+type: normal
+targets: [SWORD, AXE]
+
+placeholder:
+  xp: "2 * %level%"
+  duration: "60 * %level%"
+  seconds: "%duration% / 20"
+
+acquisition:
+  enchanting-table:
+    enabled: true
+    weight: 11
+    min-level: 1
+    max-level: 2
+  villager:
+    enabled: true
+    weight: 9
+    price: 22
+    min-level: 1
+    max-level: 2
+  loot:
+    enabled: true
+    weight: 8
+    min-level: 1
+    max-level: 2
+  anvil: true
+  book: true
+
+effects:
+  - id: xp
+    triggers: [kill_entity]
+    amount: "%xp%"
+  - id: potion_effect
+    triggers: [kill_entity]
+    effect: strength
+    target: self
+    duration: "%duration%"
+    amplifier: 0

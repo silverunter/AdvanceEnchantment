@@ -1,0 +1,36 @@
+id: life_steal
+display-name: "<gradient:#ef4444:#f97316>吸血</gradient>"
+description:
+  - "<gray>造成伤害的 <red>%percent%%</red> 会转化为自身生命"
+max-level: 3
+rarity: epic
+type: normal
+targets: [SWORD, AXE]
+
+placeholder:
+  percent: "5 * %level%"
+
+acquisition:
+  enchanting-table:
+    enabled: true
+    weight: 10
+    min-level: 1
+    max-level: 2
+  villager:
+    enabled: true
+    weight: 8
+    price: 24
+    min-level: 1
+    max-level: 2
+  loot:
+    enabled: true
+    weight: 8
+    min-level: 1
+    max-level: 2
+  anvil: true
+  book: true
+
+effects:
+  - id: life_steal
+    triggers: [melee_attack, projectile_hit]
+    percent: "%percent% / 100"

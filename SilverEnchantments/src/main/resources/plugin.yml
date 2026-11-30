@@ -1,9 +1,26 @@
 name: SilverEnchantments
-version: '1.0-SNAPSHOT'
-main: silverunter.Enchantments.SilverEnchantments
-
+version: '2.0.0'
+main: com.silverenchant.SilverEnchantments
 api-version: '1.21'
+authors: [silverunter]
+description: 配置驱动的自定义附魔系统
+
 commands:
-  se:
-    description: 用于测试自定义附魔是否可用
-    permission: silverenchant.admin
+  silverenchant:
+    aliases: [se]
+    description: SilverEnchantments 主命令
+    usage: /se help
+  enchantbook:
+    description: 打开附魔百科界面
+    permission: silverenchant.use
+  enchanthelp:
+    description: 显示附魔帮助信息
+    permission: silverenchant.use
+
+permissions:
+  silverenchant.use:
+    description: 使用附魔百科、装备总览与查询命令
+    default: true
+  silverenchant.admin:
+    description: 附加/移除附魔、发放附魔书、重载配置
+    default: op

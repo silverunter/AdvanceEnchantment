@@ -1,0 +1,46 @@
+id: venom_aspect
+display-name: "<gradient:#22c55e:#84cc16>剧毒附加</gradient>"
+description:
+  - "<gray>命中目标时有 <green>%chance%%</green> 几率使其中毒"
+  - "<gray>持续 <white>%seconds%</white> 秒，最高 <white>%amplifier%</white> 级"
+max-level: 3
+rarity: rare
+type: normal
+targets: [SWORD, AXE]
+
+placeholder:
+  chance: "15 * %level%"
+  duration: "60 * %level%"
+  seconds: "%duration% / 20"
+  amplifier: "max(0, floor((%level% - 1) / 2))"
+
+acquisition:
+  enchanting-table:
+    enabled: true
+    weight: 12
+    min-level: 1
+    max-level: 2
+  villager:
+    enabled: true
+    weight: 10
+    price: 20
+    min-level: 1
+    max-level: 2
+  loot:
+    enabled: true
+    weight: 9
+    min-level: 1
+    max-level: 2
+  anvil: true
+  book: true
+
+effects:
+  - id: potion_effect
+    triggers: [melee_attack, projectile_hit]
+    effect: poison
+    target: victim
+    duration: "%duration%"
+    amplifier: "%amplifier%"
+    conditions:
+      - id: chance
+        chance: "%chance% / 100"

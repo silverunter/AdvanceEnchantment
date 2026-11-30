@@ -1,0 +1,125 @@
+package com.silverenchant.config;
+
+import com.silverenchant.text.Text;
+import net.kyori.adventure.text.Component;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+public final class Messages {
+
+    private static final Map<String, String> DEFAULTS = new HashMap<>();
+
+    static {
+        DEFAULTS.put("prefix", "<gradient:#a78bfa:#60a5fa>SilverEnchantments</gradient> <dark_gray>»</dark_gray> ");
+        DEFAULTS.put("no-permission", "<red>你没有权限执行此操作。");
+        DEFAULTS.put("player-only", "<red>该命令只能由玩家执行。");
+        DEFAULTS.put("unknown-enchant", "<red>未知的附魔: <white>{id}</white>");
+        DEFAULTS.put("unknown-player", "<red>找不到玩家: <white>{player}</white>");
+        DEFAULTS.put("invalid-level", "<red>等级必须是 1 到 {max} 之间的整数。");
+        DEFAULTS.put("not-applicable", "<red>{name} <red>不能应用于该物品。");
+        DEFAULTS.put("conflict", "<red>与已有附魔冲突: <white>{conflicts}</white>");
+        DEFAULTS.put("limit-reached", "<red>该物品的自定义附魔数量已达上限 ({limit})。");
+        DEFAULTS.put("disabled", "<red>该附魔当前已被禁用。");
+        DEFAULTS.put("no-item", "<red>你主手中没有物品。");
+        DEFAULTS.put("no-book", "<red>该附魔不支持附魔书。");
+        DEFAULTS.put("applied", "<green>已为物品附加 {name} <green>{level} 级。");
+        DEFAULTS.put("removed", "<yellow>已移除附魔 {name}<yellow>。");
+        DEFAULTS.put("nothing-to-remove", "<red>该物品上没有 {name}。");
+        DEFAULTS.put("reloaded", "<green>配置已重载，共加载 <white>{count}</white> 个附魔。");
+        DEFAULTS.put("gave", "<green>已给予 {player} {amount} 本 {name} <green>{level} 级附魔书。");
+        DEFAULTS.put("book-given", "<green>已获得 {name} <green>{level} 级附魔书。");
+        DEFAULTS.put("inventory-full", "<yellow>背包已满，附魔书已掉落在地上。");
+        DEFAULTS.put("drag-drop-applied", "<green>已将 {name} <green>{level} 级附加到物品上，消耗 <yellow>{levels}</yellow> 级经验。");
+        DEFAULTS.put("drag-drop-no-levels", "<red>需要 <yellow>{levels}</yellow> 级经验才能附魔。");
+        DEFAULTS.put("usage", "<gray>用法: <white>{usage}");
+        DEFAULTS.put("help-header", "<dark_gray>━━━━━━━━ <gradient:#a78bfa:#60a5fa>SilverEnchantments</gradient> <dark_gray>━━━━━━━━");
+        DEFAULTS.put("list-header", "<gray>附魔列表 <dark_gray>({count})");
+        DEFAULTS.put("list-entry", "<gray>• {name} <dark_gray>(<white>{id}</white>)<dark_gray> 最高 {max} 级");
+        DEFAULTS.put("list-footer", "<dark_gray>第 {page}/{pages} 页，使用 <white>/se list {next}</white> 翻页");
+        DEFAULTS.put("info-header", "<dark_gray>━━━━━━━━ {name} <dark_gray>━━━━━━━━");
+        DEFAULTS.put("info-line", "<gray>• <white>{key}</white>: {value}");
+    }
+
+    private final JavaPlugin plugin;
+    private FileConfiguration config;
+    private String prefix = "";
+
+    public Messages(JavaPlugin plugin) {
+        this.plugin = plugin;
+        load();
+    }
+
+    public void load() {
+        File file = new File(plugin.getDataFolder(), "messages.yml");
+        if (!file.exists()) {
+            plugin.saveResource("messages.yml", false);
+        }
+        config = YamlConfiguration.loadConfiguration(file);
+        prefix = config.getString("prefix", DEFAULTS.get("prefix"));
+    }
+
+    public String raw(String key) {
+        String value = config.getString(key);
+        return value != null ? value : DEFAULTS.getOrDefault(key, key);
+    }
+
+    public void send(CommandSender sender, String key, Object... placeholders) {
+        sender.sendMessage(Text.parse(prefix + apply(Text.legacyToMiniMessage(raw(key)), placeholders)));
+    }
+
+    public void sendRaw(CommandSender sender, String key, Object... placeholders) {
+        sender.sendMessage(Text.parse(apply(Text.legacyToMiniMessage(raw(key)), placeholders)));
+    }
+
+    public void sendList(CommandSender sender, String key, Object... placeholders) {
+        List<String> lines = config.getStringList(key);
+        if (lines.isEmpty()) {
+            String single = config.getString(key);
+            if (single != null) {
+                lines = List.of(single);
+            }
+        }
+        if (lines.isEmpty()) {
+            lines = Collections.singletonList(DEFAULTS.getOrDefault(key, key));
+        }
+        for (String line : lines) {
+            sender.sendMessage(Text.parse(apply(Text.legacyToMiniMessage(line), placeholders)));
+        }
+    }
+
+    public String format(String key, Object... placeholders) {
+        return apply(Text.legacyToMiniMessage(raw(key)), placeholders);
+    }
+
+    public Component component(String key, Object... placeholders) {
+        return Text.parse(apply(Text.legacyToMiniMessage(raw(key)), placeholders));
+    }
+
+    private static String apply(String template, Object... placeholders) {
+        if (template == null || placeholders.length == 0) {
+            return template == null ? "" : template;
+        }
+        String result = template;
+        for (int i = 0; i + 1 < placeholders.length; i += 2) {
+            String token = "{" + String.valueOf(placeholders[i]).toLowerCase(Locale.ROOT) + "}";
+            result = result.replace(token, String.valueOf(placeholders[i + 1]));
+        }
+        return result;
+    }
+
+    public List<String> keys() {
+        List<String> keys = new ArrayList<>(DEFAULTS.keySet());
+        keys.addAll(config.getKeys(true));
+        return keys;
+    }
+}

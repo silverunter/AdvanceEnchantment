@@ -1,0 +1,54 @@
+id: freeze
+display-name: "<gradient:#38bdf8:#818cf8>冰冻</gradient>"
+description:
+  - "<gray>命中目标时有 <aqua>%chance%%</aqua> 几率使其冻结"
+  - "<gray>降低移动速度并附加挖掘疲劳"
+max-level: 3
+rarity: uncommon
+type: normal
+targets: [SWORD, AXE]
+
+placeholder:
+  chance: "15 * %level%"
+  duration: "40 * %level%"
+  seconds: "%duration% / 20"
+  amplifier: "max(0, %level% - 1)"
+
+# 顶层条件对整个附魔生效一次，避免两个药水效果各自随机导致只中一个
+conditions:
+  - id: chance
+    chance: "%chance% / 100"
+
+acquisition:
+  enchanting-table:
+    enabled: true
+    weight: 12
+    min-level: 1
+    max-level: 2
+  villager:
+    enabled: true
+    weight: 10
+    price: 22
+    min-level: 1
+    max-level: 2
+  loot:
+    enabled: true
+    weight: 9
+    min-level: 1
+    max-level: 2
+  anvil: true
+  book: true
+
+effects:
+  - id: potion_effect
+    triggers: [melee_attack, projectile_hit]
+    effect: slowness
+    target: victim
+    duration: "%duration%"
+    amplifier: "%amplifier%"
+  - id: potion_effect
+    triggers: [melee_attack, projectile_hit]
+    effect: mining_fatigue
+    target: victim
+    duration: "%duration%"
+    amplifier: "%amplifier%"

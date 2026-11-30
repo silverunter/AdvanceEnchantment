@@ -1,0 +1,69 @@
+package com.silverenchant.effect;
+
+import com.silverenchant.effect.impl.AbsorbEffect;
+import com.silverenchant.effect.impl.DamageAddEffect;
+import com.silverenchant.effect.impl.DamageMultiplierEffect;
+import com.silverenchant.effect.impl.DamageReductionEffect;
+import com.silverenchant.effect.impl.DropMultiplierEffect;
+import com.silverenchant.effect.impl.DurabilityEffect;
+import com.silverenchant.effect.impl.ExplosionEffect;
+import com.silverenchant.effect.impl.HealEffect;
+import com.silverenchant.effect.impl.IgniteEffect;
+import com.silverenchant.effect.impl.KnockbackEffect;
+import com.silverenchant.effect.impl.LifeStealEffect;
+import com.silverenchant.effect.impl.LightningEffect;
+import com.silverenchant.effect.impl.ParticleEffect;
+import com.silverenchant.effect.impl.PotionEffectAction;
+import com.silverenchant.effect.impl.SoundEffect;
+import com.silverenchant.effect.impl.XpEffect;
+
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+public final class EffectRegistry {
+
+    private static final Map<String, EnchantEffect> EFFECTS = new LinkedHashMap<>();
+    private static boolean initialized;
+
+    private EffectRegistry() {
+    }
+
+    public static synchronized void init() {
+        if (initialized) {
+            return;
+        }
+        initialized = true;
+        register(new DamageMultiplierEffect());
+        register(new DamageAddEffect());
+        register(new DamageReductionEffect());
+        register(new AbsorbEffect());
+        register(new PotionEffectAction());
+        register(new IgniteEffect());
+        register(new LightningEffect());
+        register(new ExplosionEffect());
+        register(new LifeStealEffect());
+        register(new HealEffect());
+        register(new XpEffect());
+        register(new DropMultiplierEffect());
+        register(new KnockbackEffect());
+        register(new DurabilityEffect());
+        register(new SoundEffect());
+        register(new ParticleEffect());
+    }
+
+    public static void register(EnchantEffect effect) {
+        EFFECTS.put(effect.id().toLowerCase(Locale.ROOT), effect);
+    }
+
+    public static EnchantEffect get(String id) {
+        init();
+        return id == null ? null : EFFECTS.get(id.toLowerCase(Locale.ROOT));
+    }
+
+    public static Set<String> ids() {
+        init();
+        return EFFECTS.keySet();
+    }
+}

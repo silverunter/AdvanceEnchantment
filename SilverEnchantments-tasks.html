@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SilverEnchantments 开发任务表单</title>
+<style>
+  :root{
+    --bg:#F4F6FA; --card:#FFFFFF; --line:#E4E8F0; --line2:#EDF0F6;
+    --text:#1E2430; --sub:#5C6675; --muted:#8A94A6;
+    --accent:#5B4BE0; --accent-weak:#EFECFE;
+    --p0:#C0392B; --p0bg:#FDECEC;
+    --p1:#B4610A; --p1bg:#FCF3E5;
+    --p2:#2C6FB5; --p2bg:#ECF3FB;
+    --p3:#5F6673; --p3bg:#F1F3F7;
+    --ok:#0F7B45; --okbg:#E9F7EF;
+    --doing:#2563EB; --doingbg:#E8F0FE;
+    --review:#B4610A; --reviewbg:#FCF3E5;
+    --todo:#64748B; --todobg:#F1F3F7;
+    --pause:#7C3AED; --pausebg:#F3ECFE;
+    --shadow:0 1px 2px rgba(24,32,48,.04),0 8px 24px rgba(24,32,48,.06);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--text);
+    font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4{margin:0;font-weight:700;letter-spacing:.2px}
+  button{font:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea,select{font:inherit;color:inherit}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:30;background:rgba(255,255,255,.88);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  }
+  .topbar-in{max-width:1420px;margin:0 auto;padding:14px 26px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{
+    width:38px;height:38px;border-radius:11px;flex:none;
+    background:linear-gradient(135deg,#7E6BF5,#3F35C9);
+    display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;letter-spacing:-.5px;
+    box-shadow:0 6px 14px rgba(91,75,224,.28);
+  }
+  .brand h1{font-size:17px}
+  .brand p{margin:0;font-size:12.5px;color:var(--muted)}
+  .global-progress{margin-left:auto;display:flex;align-items:center;gap:14px}
+  .gp-num{font-size:13px;color:var(--sub);white-space:nowrap}
+  .gp-num b{font-size:20px;color:var(--accent);font-weight:800}
+  .gp-bar{width:170px;height:8px;border-radius:99px;background:#E7E9F2;overflow:hidden}
+  .gp-bar i{display:block;height:100%;background:linear-gradient(90deg,#7E6BF5,#5B4BE0);transition:width .35s}
+  .actions{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 13px;font-size:13px;
+    color:var(--sub);transition:.15s;white-space:nowrap;
+  }
+  .btn:hover{border-color:#C9CFDC;color:var(--text);background:#FBFCFE}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#4B3BCB}
+  .btn.ghost{background:transparent}
+
+  /* ---------- 布局 ---------- */
+  .layout{max-width:1420px;margin:0 auto;padding:22px 26px 80px;display:grid;grid-template-columns:296px minmax(0,1fr);gap:24px;align-items:start}
+  .sidebar{position:sticky;top:82px;display:flex;flex-direction:column;gap:16px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:16px 16px 14px}
+  .panel h4{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+
+  /* 阶段路线 */
+  .road{display:flex;flex-direction:column;gap:2px}
+  .road-step{
+    display:flex;gap:10px;padding:8px 9px;border-radius:9px;cursor:pointer;transition:.15s;border:1px solid transparent;
+  }
+  .road-step:hover{background:#F7F8FC}
+  .road-step.on{background:var(--accent-weak);border-color:#DAD4FB}
+  .road-dot{width:9px;height:9px;border-radius:50%;margin-top:7px;flex:none;background:#CBD2E0}
+  .road-step.ok .road-dot{background:var(--ok)}
+  .road-step.run .road-dot{background:var(--doing);box-shadow:0 0 0 3px rgba(37,99,235,.16)}
+  .road-name{font-size:13.5px;font-weight:600;line-height:1.5}
+  .road-ids{font-size:11.5px;color:var(--muted);letter-spacing:.4px}
+
+  /* 筛选 */
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    border:1px solid var(--line);background:#fff;border-radius:99px;padding:4px 11px;font-size:12.5px;color:var(--sub);transition:.15s;
+  }
+  .chip:hover{border-color:#C9CFDC}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  .search{
+    width:100%;border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13.5px;outline:none;background:#FBFCFE;
+  }
+  .search:focus{border-color:#B9B0F5;background:#fff;box-shadow:0 0 0 3px rgba(91,75,224,.1)}
+
+  .legend{display:flex;flex-direction:column;gap:7px;font-size:12.5px;color:var(--sub)}
+  .legend div{display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+
+  /* ---------- 主区 ---------- */
+  .advice{
+    background:linear-gradient(135deg,#F7F5FF,#F2F6FF);border:1px solid #E2DCFB;border-radius:14px;
+    padding:15px 18px;margin-bottom:16px;display:flex;gap:14px;align-items:flex-start;
+  }
+  .advice .ic{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+  .advice b{color:var(--accent)}
+  .advice p{margin:2px 0 0;font-size:13.5px;color:#4A4560}
+  .advice .next{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+  .next-pill{
+    background:#fff;border:1px solid #DAD4FB;border-radius:8px;padding:4px 10px;font-size:12.5px;color:var(--accent);font-weight:600;
+  }
+
+  .constraints{margin-bottom:18px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+  .constraints summary{
+    padding:13px 18px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--sub);list-style:none;display:flex;align-items:center;gap:9px;
+  }
+  .constraints summary::-webkit-details-marker{display:none}
+  .constraints summary::before{content:"▸";color:var(--muted);transition:.2s;display:inline-block}
+  .constraints[open] summary::before{transform:rotate(90deg)}
+  .constraints .body{padding:0 18px 16px;display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}
+  .ck{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:#3D4553;cursor:pointer;padding:4px 0;line-height:1.55}
+  .ck input{margin:3px 0 0;accent-color:var(--accent);width:15px;height:15px;flex:none}
+  .ck.done span{color:var(--muted);text-decoration:line-through}
+
+  /* 任务卡 */
+  .task{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);
+    margin-bottom:12px;overflow:hidden;transition:border-color .2s,box-shadow .2s;
+  }
+  .task:hover{border-color:#D7DCE8}
+  .task.blocked{opacity:.78}
+  .task.open{border-color:#CFC8F7;box-shadow:0 2px 4px rgba(24,32,48,.05),0 14px 34px rgba(91,75,224,.1)}
+  .t-head{display:flex;gap:14px;padding:15px 18px 13px;align-items:flex-start;cursor:pointer}
+  .rid{
+    flex:none;min-width:44px;height:30px;border-radius:8px;display:grid;place-items:center;
+    font-size:13px;font-weight:800;letter-spacing:.3px;background:var(--accent-weak);color:var(--accent);
+    font-variant-numeric:tabular-nums;
+  }
+  .task.done-task .rid{background:var(--okbg);color:var(--ok)}
+  .task.doing-task .rid{background:var(--doingbg);color:var(--doing)}
+  .t-main{min-width:0;flex:1}
+  .t-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .t-title h3{font-size:15.5px;font-weight:700}
+  .t-meta{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:7px;font-size:12px;color:var(--muted)}
+  .tag{border-radius:6px;padding:1.5px 8px;font-size:11.5px;font-weight:700;letter-spacing:.3px}
+  .prio-P0{background:var(--p0bg);color:var(--p0)}
+  .prio-P1{background:var(--p1bg);color:var(--p1)}
+  .prio-P2{background:var(--p2bg);color:var(--p2)}
+  .prio-P3{background:var(--p3bg);color:var(--p3)}
+  .ver{background:#F3F4F8;color:#5F6673;font-weight:600}
+  .dep{background:#fff;border:1px solid var(--line);color:var(--sub);cursor:pointer;font-weight:600}
+  .dep:hover{border-color:var(--accent);color:var(--accent)}
+  .dep.met{border-color:#CFE9D9;color:var(--ok);background:#F4FBF7}
+  .dep.unmet{border-color:#F0D8D5;color:#B04A3F;background:#FDF6F5}
+
+  .t-right{display:flex;align-items:center;gap:8px;flex:none}
+  .status-sel{
+    border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 9px;font-size:12.5px;font-weight:600;
+    cursor:pointer;outline:none;
+  }
+  .status-sel.st-todo{color:var(--todo);background:var(--todobg)}
+  .status-sel.st-doing{color:var(--doing);background:var(--doingbg)}
+  .status-sel.st-review{color:var(--review);background:var(--reviewbg)}
+  .status-sel.st-done{color:var(--ok);background:var(--okbg)}
+  .status-sel.st-paused{color:var(--pause);background:var(--pausebg)}
+  .caret{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--muted);transition:.2s;background:#F6F7FB;font-size:11px}
+  .task.open .caret{transform:rotate(180deg);background:var(--accent-weak);color:var(--accent)}
+
+  .t-prog{height:3px;background:#F0F2F7;position:relative;overflow:hidden}
+  .t-prog i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#8C7CF6,#5B4BE0);transition:width .3s}
+  .task.done-task .t-prog i{background:linear-gradient(90deg,#37B36A,#0F7B45)}
+
+  .t-body{display:none;padding:4px 18px 18px;border-top:1px solid var(--line2);margin-top:0}
+  .task.open .t-body{display:block}
+  .sec{margin-top:16px}
+  .sec > h5{
+    font-size:11.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);margin:0 0 8px;font-weight:700;
+  }
+  .sec p{margin:0;font-size:13.5px;color:#3D4553}
+  .bullets{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+  .bullets li{font-size:13.5px;color:#3D4553;padding-left:16px;position:relative;line-height:1.6}
+  .bullets li::before{content:"";position:absolute;left:4px;top:9px;width:5px;height:5px;border-radius:50%;background:#C3CAD9}
+  .risk{border-left:3px solid #F0B429;background:#FFFBF0;border-radius:0 8px 8px 0;padding:9px 12px;font-size:13px;color:#7A5B12;margin-top:8px}
+
+  .now{display:flex;gap:9px;align-items:flex-start;border-radius:9px;padding:9px 12px;font-size:13px;margin-top:14px;line-height:1.6}
+  .now .lvl{flex:none;font-size:11px;font-weight:800;letter-spacing:.4px;border-radius:5px;padding:1px 7px;margin-top:1px}
+  .now.done{background:#F1FAF5;color:#0F6B3E}
+  .now.done .lvl{background:#D5F0E1;color:#0F6B3E}
+  .now.partial{background:#FFF8EC;color:#7A5B12}
+  .now.partial .lvl{background:#FBE8C4;color:#8A5B0A}
+  .now.none{background:#F4F6FA;color:#4A5262;box-shadow:inset 0 0 0 1px #E6E9F1}
+  .now.none .lvl{background:#E6E9F0;color:#5A6273}
+
+  .accept{display:grid;gap:2px}
+  .accept .ck{font-size:13.5px;padding:5px 8px;border-radius:8px}
+  .accept .ck:hover{background:#F8F9FC}
+
+  .deliver{margin-top:16px;border:1px dashed #D6DBE6;border-radius:11px;padding:2px 14px 12px;background:#FCFCFE}
+  .deliver summary{
+    cursor:pointer;font-size:12.5px;font-weight:700;color:var(--sub);padding:10px 0;list-style:none;display:flex;align-items:center;gap:7px;
+  }
+  .deliver summary::-webkit-details-marker{display:none}
+  .deliver summary::before{content:"▸";color:var(--muted);transition:.2s}
+  .deliver[open] summary::before{transform:rotate(90deg)}
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:4px;font-weight:600}
+  .field textarea{
+    width:100%;min-height:56px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+    font-size:13px;line-height:1.6;background:#fff;outline:none;
+  }
+  .field textarea:focus{border-color:#B9B0F5;box-shadow:0 0 0 3px rgba(91,75,224,.08)}
+
+  .empty{text-align:center;color:var(--muted);font-size:13.5px;padding:60px 0}
+  .toast{
+    position:fixed;left:50%;bottom:34px;transform:translate(-50%,20px);background:#1E2430;color:#fff;
+    padding:10px 18px;border-radius:10px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:99;
+  }
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  @media (max-width:1040px){
+    .layout{grid-template-columns:1fr}
+    .sidebar{position:static;order:2}
+    .constraints .body{grid-template-columns:1fr}
+  }
+  @media print{
+    .topbar{position:static;background:#fff}
+    .actions,.sidebar,.caret,.status-sel,.advice .next{display:none!important}
+    .layout{display:block;max-width:none;padding:0}
+    .task{box-shadow:none;break-inside:avoid;page-break-inside:avoid}
+    .t-body{display:block!important}
+    .deliver{display:block}
+    body{background:#fff}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="logo">SE</div>
+      <div>
+        <h1>SilverEnchantments 开发任务表单</h1>
+        <p>规划 1.0 · 基线 v2.0 / Paper 1.21.4 / Java 21 · <span id="taskCount">13</span> 项任务（R0–R12）</p>
+      </div>
+    </div>
+    <div class="global-progress">
+      <span class="gp-num"><b id="gpDone">0</b> / <span id="gpTotal">13</span> 已验收</span>
+      <div class="gp-bar"><i id="gpBar" style="width:0%"></i></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnExpMd">导出 Markdown</button>
+      <button class="btn" id="btnExpJson">导出 JSON</button>
+      <button class="btn ghost" id="btnImport">导入</button>
+      <button class="btn ghost" id="btnReset">重置</button>
+    </div>
+  </div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="panel">
+      <h4>阶段路线</h4>
+      <div class="road" id="road"></div>
+    </div>
+
+    <div class="panel">
+      <h4>筛选</h4>
+      <input class="search" id="search" placeholder="搜索编号、标题、验收项…">
+      <div style="margin-top:12px">
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">优先级</div>
+        <div class="chips" id="fPrio">
+          <button class="chip on" data-prio="all">全部</button>
+          <button class="chip" data-prio="P0">P0</button>
+          <button class="chip" data-prio="P1">P1</button>
+          <button class="chip" data-prio="P2">P2</button>
+          <button class="chip" data-prio="P3">P3</button>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <div style="font-size:11.5px;color:var(--muted);margin-bottom:6px">状态</div>
+        <div class="chips" id="fStat">
+          <button class="chip on" data-stat="all">全部</button>
+          <button class="chip" data-stat="todo">待办</button>
+          <button class="chip" data-stat="doing">进行中</button>
+          <button class="chip" data-stat="review">待人工验证</button>
+          <button class="chip" data-stat="done">已验收</button>
+          <button class="chip" data-stat="paused">暂停</button>
+        </div>
+      </div>
+      <div style="margin-top:12px">
+        <button class="chip" id="fReady" style="width:100%;text-align:left">只看现在可执行的任务</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h4>图例</h4>
+      <div class="legend">
+        <div><span class="dot" style="background:#64748B"></span>待办</div>
+        <div><span class="dot" style="background:#2563EB"></span>进行中</div>
+        <div><span class="dot" style="background:#B4610A"></span>待人工验证</div>
+        <div><span class="dot" style="background:#0F7B45"></span>已验收</div>
+        <div><span class="dot" style="background:#7C3AED"></span>暂停</div>
+      </div>
+      <p style="font-size:11.5px;color:var(--muted);margin:12px 0 0;line-height:1.6">
+        进度与填写内容保存在本机浏览器，不上传。换机器请用「导出 JSON」带走。
+      </p>
+    </div>
+  </aside>
+
+  <main>
+    <div class="advice" id="advice"></div>
+
+    <details class="constraints" id="constraints">
+      <summary>执行约束（所有任务通用，共 6 条 · 建议每次开任务前逐条确认）</summary>
+      <div class="body" id="constraintsBody"></div>
+    </details>
+
+    <div id="board"></div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================ 数据 ============================ */
+const PHASES = [
+  {id:"S1", name:"稳定基线",      ids:["R0"]},
+  {id:"S2", name:"安全与热重载",  ids:["R1","R2","R11"]},
+  {id:"S3", name:"状态与扩展",    ids:["R4","R5","R6"]},
+  {id:"S4", name:"效果编排",      ids:["R7"]},
+  {id:"S5", name:"内容与共鸣",    ids:["R8","R9"]},
+  {id:"S6", name:"平台化",        ids:["R10","R12"]}
+];
+
+const CONSTRAINTS = [
+  "每次只执行用户指定的 R 编号；先读源码、配置、测试与 Git 状态，给出证据、影响范围和实施计划。",
+  "不进行无关重构，不擅自升级 Paper/Java，不改变旧 PDC、命令、权限与配置语义；破坏性变更先征得同意。",
+  "不覆盖未提交的用户修改；用独立分支或工作树隔离任务。未经授权不 commit、不 push。",
+  "Bukkit/Paper 的实体、世界与背包操作遵守线程约束；异步任务不得直接访问非线程安全 API。",
+  "每个任务都要跑构建与回归测试并补针对性测试；无法实机验证的内容明确标注，不得伪造通过结果。",
+  "交付须记录修改文件、设计决策、测试命令与结果、剩余风险、回滚方法和下一步；任务可独立暂停。"
+];
+
+const FIELDS = [
+  {k:"evidence", label:"源码证据与现状", hint:"文件 / 类 / 方法 / 复现步骤"},
+  {k:"scope",    label:"实施范围与不修改范围", hint:"本次改什么，明确不动什么"},
+  {k:"design",   label:"修改文件与关键设计", hint:"新增/改动的文件，关键决策与理由"},
+  {k:"test",     label:"测试命令、环境、预期与实际结果", hint:"mvn 命令、测试服版本、断言数、截图/日志位置"},
+  {k:"risk",     label:"兼容性与潜在风险", hint:"旧存档、旧配置、性能、线程、误伤玩法"},
+  {k:"rollback", label:"回滚方法", hint:"分支/commit、还原哪些文件、配置回退方式"},
+  {k:"next",     label:"未完成事项及下一步", hint:"未验证项、遗留缺陷、建议的下一任务"}
+];
+
+const TASKS = [
+  {
+    id:"R0", title:"基线验收与兼容性", phase:"S1", priority:"P0", deps:[], version:"2.0.1",
+    goal:"确认 v2.0 可以稳定交付，不增加任何新玩法。这是唯一被文档直接推荐立即执行的任务。",
+    items:[
+      "检查三个 GUI 页面：附魔百科、附魔详情、装备总览",
+      "检查拖放附魔：手持附魔书右键背包物品",
+      "检查权限节点与命令行为：/se、/enchantbook、/enchanthelp",
+      "检查附魔台抽取与附魔书发放",
+      "检查旧物品 PDC 读取，附魔书转换是否丢数据",
+      "检查 lighting 等旧 ID 的 aliases 归一",
+      "检查 Lore 重复刷新是否增殖、glint 设置与移除",
+      "补充 README 与旧配置迁移说明（迁移脚本可选）"
+    ],
+    accept:[
+      "现有 27 项断言重新执行并通过",
+      "人工 GUI 测试逐项记录结果",
+      "旧物品可读取，附魔书转换不丢 PDC",
+      "Maven 构建成功，Java 21 字节码兼容",
+      "未验证项单列，不伪装为通过"
+    ],
+    risk:"GUI 与拖放只能在真实客户端验证，控制台自测覆盖不到；这类项必须标记为「待人工验证」而不是「已验收」。"
+  },
+  {
+    id:"R1", title:"配置校验与原子热重载", phase:"S2", priority:"P0", deps:["R0"], version:"2.0.1",
+    goal:"错误配置不破坏正在运行的附魔系统。",
+    items:[
+      "校验未知附魔 ID、重复 ID、效果/条件 ID 拼写",
+      "校验参数类型、等级范围、目标、稀有度",
+      "校验表达式循环引用与非有限数值（NaN / Infinity）",
+      "错误信息包含文件路径与具体配置键",
+      "新配置先完整构建并校验，再一次性替换运行快照",
+      "重载时旧延迟任务与状态的处置策略"
+    ],
+    accept:[
+      "合法配置热重载立即生效",
+      "非法 YAML、循环引用、未知效果均被拒绝且保留旧快照",
+      "连续多次重载不会重复注册监听器或任务"
+    ],
+    risk:"重载时旧延迟任务与状态如何处理必须明确，不得隐式清空玩家数据。"
+  },
+  {
+    id:"R2", title:"触发链与递归保护", phase:"S2", priority:"P0", deps:["R0"], version:"2.0.1",
+    goal:"防止吸血、闪电、额外伤害等效果相互触发造成死循环。",
+    items:[
+      "统一执行上下文：触发链 ID、来源、深度、目标、效果执行预算",
+      "区分原始伤害与附魔衍生伤害",
+      "定义可配置或明确的再触发规则",
+      "延迟任务继承当前链路，避免绕过保护"
+    ],
+    accept:[
+      "A→B→A 不无限递归",
+      "正常独立攻击不被误拦截",
+      "异常效果不会阻断无关效果",
+      "链路结束后上下文正确释放"
+    ],
+    risk:"不能简单地全局禁止合法连锁，否则多附魔联动会失效。"
+  },
+  {
+    id:"R3", title:"表达式与事件性能", phase:"S2", priority:"P1", deps:["R1"], version:"2.1",
+    goal:"降低高频战斗事件的开销，且不改变任何表达式语义。",
+    items:[
+      "先确认现有 AST 与惰性求值实现，不重复造",
+      "必要时在加载阶段编译并缓存表达式",
+      "按触发器索引附魔，避免每次事件全量遍历",
+      "保留 +、-、×、÷、^、min/max/clamp 与占位符语义"
+    ],
+    accept:[
+      "原有表达式结果完全一致",
+      "除零、NaN、Infinity 有明确处理方式",
+      "记录优化前后的耗时与分配量，不凭空承诺提升"
+    ],
+    risk:null
+  },
+  {
+    id:"R4", title:"通用状态与冷却", phase:"S3", priority:"P1", deps:["R2"], version:"2.1",
+    goal:"让附魔支持层数、计数、充能、标记、持续时间与冷却。",
+    items:[
+      "定义作用域：玩家、物品、目标、玩家-目标组合",
+      "明确物品身份判定、状态上限、过期与清除",
+      "覆盖死亡、退出、换世界、重载、重启等生命周期",
+      "默认临时战斗状态不持久化，确有需要再配置"
+    ],
+    accept:[
+      "连续攻击累积、达到上限、过期、清除、切换目标、冷却隔离均可测试",
+      "无离线玩家或已移除实体的状态泄漏",
+      "物品复制不能无意绕过冷却"
+    ],
+    risk:"状态若持久化到 PDC，会污染旧物品并增加存档体积，默认必须关闭。"
+  },
+  {
+    id:"R5", title:"触发器扩展", phase:"S3", priority:"P1", deps:["R2"], version:"2.2",
+    goal:"在现有 6 种触发时机之上扩展，先审计已有覆盖。",
+    items:[
+      "候选：ATTACK、DAMAGED、KILL、BLOCK、SHIELD_BREAK",
+      "候选：PROJECTILE_HIT、LAND、SWAP_HAND、ITEM_USE",
+      "候选：LOW_HEALTH、COMBAT_ENTER/EXIT、PERIODIC、FATAL_DAMAGE",
+      "分批实现，明确事件取消、优先级、原版伤害结算时点"
+    ],
+    accept:[
+      "每种新增触发器都有正常、取消与边界测试",
+      "LOW_HEALTH 仅在跨阈值时触发一次",
+      "周期性检测有预算上限",
+      "盾牌与致命伤害语义在目标 Paper 版本实测"
+    ],
+    risk:"FATAL_DAMAGE 与不死图腾、/kill 的交互需要在目标版本实测，不能凭记忆下结论。"
+  },
+  {
+    id:"R6", title:"目标选择器", phase:"S3", priority:"P1", deps:["R2"], version:"2.2",
+    goal:"统一自身、受击者、攻击者、范围实体、最近目标等选择逻辑。",
+    items:[
+      "支持距离、数量上限、实体类型、视线、阵营与世界过滤",
+      "定义稳定排序规则与空目标处理",
+      "保留旧效果默认目标，不改变现有手感"
+    ],
+    accept:[
+      "范围不越界、不误伤被排除对象、不加载无关区块",
+      "目标消失时安全跳过",
+      "旧配置行为保持一致"
+    ],
+    risk:null
+  },
+  {
+    id:"R7", title:"效果序列与延迟执行", phase:"S4", priority:"P1", deps:["R4","R6"], version:"2.2",
+    goal:"通过配置组合多个动作，而不是为每个附魔新增一个 Java 类。",
+    items:[
+      "顺序执行、条件组合、延迟、局部变量、状态读写",
+      "明确延迟参数是快照求值还是执行时实时求值",
+      "限制任务数量、延迟长度与嵌套深度"
+    ],
+    accept:[
+      "动作执行顺序确定",
+      "目标死亡、玩家退出、插件禁用、重载时按策略取消或继续",
+      "不产生重复结算或孤儿任务"
+    ],
+    risk:"延迟任务是最容易泄漏的地方，必须与 R2 的链路预算共用一套计数。"
+  },
+  {
+    id:"R8", title:"原创附魔与配置模板", phase:"S5", priority:"P2", deps:["R4","R5","R6","R7"], version:"2.3",
+    goal:"用真实复杂玩法验证通用引擎的表达能力，而不是靠硬编码。",
+    items:[
+      "首批：破势（连续命中同一目标叠层）、虚空印记（标记引爆）",
+      "首批：残响（延迟伤害）、镜反（格挡储能）",
+      "后续：天坠、寂灭、涅槃、逆时",
+      "数值、稀有度、冷却、目标全部可配置"
+    ],
+    accept:[
+      "每种附魔有独立 YAML、说明与正反例测试",
+      "验证 PVP 平衡、伤害归属与触发链",
+      "逆时不回滚背包，避免复制物品",
+      "致命保护与原版图腾的交互明确"
+    ],
+    risk:"用已有通用能力表达；表达不了时先评审新增原语，不强行硬编码。"
+  },
+  {
+    id:"R9", title:"附魔共鸣与冲突", phase:"S5", priority:"P2", deps:["R8"], version:"2.3",
+    goal:"支持流派构筑与组合效果。",
+    items:[
+      "新增 synergies/ 独立配置目录",
+      "定义附魔组合、等级条件、装备范围、优先级、冲突、冷却",
+      "候选：极寒雷暴、血怒、重力反击、虚空共振"
+    ],
+    accept:[
+      "满足组合才触发",
+      "拆除装备后立即失效",
+      "同一组合不重复结算",
+      "冲突结果确定且可预测",
+      "共鸣触发遵守 R2 的执行预算"
+    ],
+    risk:null
+  },
+  {
+    id:"R10", title:"公共 API 与游戏模式隔离", phase:"S6", priority:"P2", deps:["R4","R6"], version:"2.4",
+    goal:"让 Silverhunter、远古之城等插件复用附魔能力。",
+    items:[
+      "提供查询、附加、移除附魔的接口",
+      "提供 Effect / Condition / Trigger 注册接口",
+      "明确 API 版本、生命周期与线程约束",
+      "按世界或游戏会话配置附魔白名单与状态隔离"
+    ],
+    accept:[
+      "示例外部插件可调用 API",
+      "依赖缺失时安全降级",
+      "不同比赛之间不串状态",
+      "卸载时注销扩展",
+      "不要求其他插件立即接入"
+    ],
+    risk:"API 一旦发布就要背兼容包袱，建议先做 @Beta 标注，稳定两个小版本后再冻结。"
+  },
+  {
+    id:"R11", title:"性能诊断与测试工具", phase:"S2", priority:"P1", deps:["R0"], version:"持续",
+    goal:"让故障可定位、性能可量化。可与其他任务并行推进。",
+    items:[
+      "按附魔、触发器、效果统计调用次数、耗时、异常",
+      "统计递归拦截次数与延迟任务数量",
+      "提供管理员诊断命令或日志开关",
+      "增加可控随机源、配置测试与多人压力场景"
+    ],
+    accept:[
+      "诊断默认低开销且可随时关闭",
+      "随机测试可复现（固定种子）",
+      "报告注明测试环境、玩家数量、事件频率、TPS/MSPT 与限制",
+      "实机 GUI 不以单元测试代替"
+    ],
+    risk:null
+  },
+  {
+    id:"R12", title:"可视化编辑器与通用机制引擎", phase:"S6", priority:"P3", deps:["R1","R7","R10"], version:"3.0+",
+    goal:"通过节点组合设计附魔、技能、职业、神器。可作为独立网站项目孵化。",
+    items:[
+      "先定义版本化配置 schema",
+      "实现 YAML 导入导出与触发/条件/目标/效果/状态节点",
+      "表达式校验与错误定位",
+      "后续再做模拟器与模板分享"
+    ],
+    accept:[
+      "有效配置导入导出语义一致",
+      "未知节点保留或明确拒绝",
+      "非法配置不能导出为可部署版本",
+      "模拟结果标注与真实 Paper 环境的差异"
+    ],
+    risk:"暂停点：先完成 schema 与最小编辑器原型，不要求立即构建完整平台。"
+  }
+];
+
+const STATUS = {
+  todo:   {label:"待办",       cls:"st-todo"},
+  doing:  {label:"进行中",     cls:"st-doing"},
+  review: {label:"待人工验证", cls:"st-review"},
+  done:   {label:"已验收",     cls:"st-done"},
+  paused: {label:"暂停",       cls:"st-paused"}
+};
+
+/* 代码现状：依据 v2.0 源码核对，弥补原文档「未审查源码」的空白 */
+const NOW = {
+  R0:  {lvl:"partial", text:"27 项断言已在本机 Paper 1.21.4 测试服跑通（27 passed / 0 failed）；GUI 三页与拖放仍未真人验证；README 与迁移说明缺失。"},
+  R1:  {lvl:"none",    text:"真实缺陷：EnchantManager.load() 先 enchants.clear() 再逐个解析，任一文件异常即丢失旧快照；除重复 ID 外无类型/范围/循环校验。"},
+  R2:  {lvl:"partial", text:"TriggerListener 有 BUSY（UUID 级）防同玩家重入，但没有链路 ID、深度与预算；衍生伤害仍可能再次触发。"},
+  R3:  {lvl:"partial", text:"Expressions 已用 ConcurrentHashMap 缓存编译结果；缺的是按触发器索引附魔与耗时/分配度量。"},
+  R4:  {lvl:"none",    text:"无状态与冷却系统，效果只能即时生效，无法表达层数、充能与持续时间。"},
+  R5:  {lvl:"none",    text:"Trigger 是 6 值固定枚举（MELEE_ATTACK / PROJECTILE_HIT / TAKE_DAMAGE / KILL_ENTITY / BLOCK_BREAK / ITEM_DAMAGE）。"},
+  R6:  {lvl:"none",    text:"效果直接使用 EffectContext 里的 attacker / victim，没有范围、过滤与排序能力。"},
+  R7:  {lvl:"none",    text:"效果均为单动作即时执行，无顺序编排、延迟与局部变量。"},
+  R8:  {lvl:"none",    text:"现有 9 个附魔都是单一效果 + 条件，尚未验证引擎能否表达叠层、标记引爆这类组合玩法。"},
+  R9:  {lvl:"none",    text:"仅有 conflictsOn() 的二选一互斥，没有组合触发的共鸣系统。"},
+  R10: {lvl:"partial", text:"已有 SilverEnchantsAPI 11 个静态方法与 2 个事件（可在事件里取消触发），但没有 Effect/Condition/Trigger 注册接口，也没有按世界隔离。"},
+  R11: {lvl:"none",    text:"无任何调用次数、耗时或异常统计，排查只能靠 debug 日志。"},
+  R12: {lvl:"none",    text:"配置为手写 YAML，无版本化 schema，也没有导入校验。"}
+};
+const NOW_LABEL = {done:"已具备", partial:"部分具备", none:"未实现"};
+
+/* ============================ 状态 ============================ */
+const KEY = "silverenchant-tasks-v1";
+let state = load();
+let ui = {prio:"all", stat:"all", ready:false, q:"", phase:null, open:new Set()};
+
+function blank(){
+  const t = {};
+  for(const task of TASKS){
+    t[task.id] = {status:"todo", check:task.accept.map(()=>false), deliver:{}};
+  }
+  return {v:1, tasks:t, constraints:CONSTRAINTS.map(()=>false)};
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(!raw) return blank();
+    const s = JSON.parse(raw);
+    const base = blank();
+    for(const id in base.tasks){
+      if(s.tasks && s.tasks[id]){
+        base.tasks[id].status = s.tasks[id].status || "todo";
+        if(Array.isArray(s.tasks[id].check)) base.tasks[id].check = s.tasks[id].check;
+        if(s.tasks[id].deliver) base.tasks[id].deliver = s.tasks[id].deliver;
+      }
+    }
+    if(Array.isArray(s.constraints)) base.constraints = s.constraints;
+    return base;
+  }catch(e){ return blank(); }
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ toast("本地保存不可用，请用「导出 JSON」备份"); }
+}
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("on");
+  clearTimeout(el._t); el._t = setTimeout(()=>el.classList.remove("on"), 2200);
+}
+
+/* ============================ 工具 ============================ */
+const esc = s => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const byId = id => TASKS.find(t=>t.id===id);
+const depsMet = t => t.deps.every(d => state.tasks[d].status === "done");
+const checkedRatio = id => {
+  const t = byId(id), c = state.tasks[id].check;
+  if(!t.accept.length) return 0;
+  return c.filter(Boolean).length / t.accept.length;
+};
+
+/* ============================ 渲染：顶栏进度 ============================ */
+function renderTop(){
+  const done = TASKS.filter(t=>state.tasks[t.id].status==="done").length;
+  document.getElementById("gpDone").textContent = done;
+  document.getElementById("gpTotal").textContent = TASKS.length;
+  document.getElementById("taskCount").textContent = TASKS.length;
+  document.getElementById("gpBar").style.width = (done/TASKS.length*100).toFixed(1)+"%";
+}
+
+/* ============================ 渲染：阶段路线 ============================ */
+function renderRoad(){
+  const el = document.getElementById("road");
+  el.innerHTML = PHASES.map(p=>{
+    const sts = p.ids.map(id=>state.tasks[id].status);
+    const allDone = sts.every(s=>s==="done");
+    const running = sts.some(s=>s==="doing"||s==="review");
+    const cls = allDone ? "ok" : (running ? "run" : "");
+    const names = p.ids.map(id=>byId(id).title).join("、");
+    return '<div class="road-step '+cls+(ui.phase===p.id?" on":"")+'" data-phase="'+p.id+'" title="'+esc(names)+'">'
+      + '<span class="road-dot"></span><div><div class="road-name">'+esc(p.name)+'</div>'
+      + '<div class="road-ids">'+esc(p.ids.join(" · "))+'</div></div></div>';
+  }).join("");
+}
+
+/* ============================ 渲染：建议 ============================ */
+function renderAdvice(){
+  const el = document.getElementById("advice");
+  const ready = TASKS.filter(t=>depsMet(t) && state.tasks[t.id].status!=="done");
+  const r0 = state.tasks["R0"].status;
+  let msg;
+  if(r0 !== "done"){
+    msg = "文档结论是：<b>当前只建议执行 R0</b>。已对照 v2.0 源码：R1 的非原子重载、R2 的递归保护是真缺陷而非单纯新增，R11 可独立并行；R0 未验收前不推进其它任务。";
+  }else if(ready.length){
+    msg = "R0 已验收。按阶段策略，接下来优先 <b>R1 / R2</b>（可并行），<b>R11</b> 也可随时插入；<b>R4</b> 要等 R2 完成。";
+  }else{
+    msg = "当前没有可执行任务，先检查是否存在被验收项遗漏的任务。";
+  }
+  const pills = ready.map(t=>'<span class="next-pill" data-jump="'+t.id+'">'+t.id+' · '+esc(t.title)+'</span>').join("");
+  el.innerHTML = '<div class="ic">!</div><div style="flex:1"><p>'+msg+'</p>'
+    + (pills ? '<div class="next">'+pills+'</div>' : "")
+    + '</div>';
+}
+
+/* ============================ 渲染：约束 ============================ */
+function renderConstraints(){
+  const el = document.getElementById("constraintsBody");
+  el.innerHTML = CONSTRAINTS.map((c,i)=>
+    '<label class="ck '+(state.constraints[i]?"done":"")+'"><input type="checkbox" data-con="'+i+'" '
+    + (state.constraints[i]?"checked":"") + '><span>'+esc(c)+'</span></label>'
+  ).join("");
+}
+
+/* ============================ 渲染：任务卡 ============================ */
+function match(task){
+  if(ui.prio!=="all" && task.priority!==ui.prio) return false;
+  if(ui.stat!=="all" && state.tasks[task.id].status!==ui.stat) return false;
+  if(ui.phase && task.phase!==ui.phase) return false;
+  if(ui.ready && !(depsMet(task) && state.tasks[task.id].status!=="done")) return false;
+  if(ui.q){
+    const q = ui.q.toLowerCase();
+    const hay = [task.id, task.title, task.goal, ...task.items, ...task.accept].join(" ").toLowerCase();
+    if(!hay.includes(q)) return false;
+  }
+  return true;
+}
+
+function renderBoard(){
+  const list = TASKS.filter(match);
+  const el = document.getElementById("board");
+  if(!list.length){ el.innerHTML = '<div class="empty">没有匹配的任务，清空筛选试试。</div>'; return; }
+
+  el.innerHTML = list.map(task=>{
+    const st = state.tasks[task.id];
+    const info = STATUS[st.status];
+    const open = ui.open.has(task.id);
+    const ratio = checkedRatio(task.id);
+    const met = depsMet(task);
+    const deps = task.deps.length
+      ? task.deps.map(d=>{
+          const ok = state.tasks[d].status === "done";
+          return '<button class="tag dep '+(ok?"met":"unmet")+'" data-jump="'+d+'">'+(ok?"✓ ":"")+d+'</button>';
+        }).join("")
+      : '<span class="tag dep met">无前置</span>';
+
+    const items = task.items.map(i=>'<li>'+esc(i)+'</li>').join("");
+    const accept = task.accept.map((a,i)=>
+      '<label class="ck '+(st.check[i]?"done":"")+'"><input type="checkbox" data-ck="'+task.id+'" data-i="'+i+'" '
+      + (st.check[i]?"checked":"")+'><span>'+esc(a)+'</span></label>').join("");
+    const fields = FIELDS.map(f=>
+      '<div class="field"><label>'+esc(f.label)+'</label>'
+      + '<textarea data-f="'+task.id+'" data-k="'+f.k+'" placeholder="'+esc(f.hint)+'">'
+      + esc(st.deliver[f.k]||"") + '</textarea></div>').join("");
+
+    const hint = (ratio===1 && st.status!=="done")
+      ? '<div class="risk" style="border-left-color:#0F7B45;background:#F1FAF5;color:#0F6B3E">验收项已全部勾选，可以把状态改为「已验收」。</div>'
+      : "";
+
+    return '<section class="task '+(open?"open":"")+' '+(st.status==="done"?"done-task":"")+' '
+      + (st.status==="doing"?"doing-task":"")+' '+(met?"":"blocked")+'" data-task="'+task.id+'">'
+      + '<div class="t-head" data-toggle="'+task.id+'">'
+        + '<div class="rid">'+task.id+'</div>'
+        + '<div class="t-main">'
+          + '<div class="t-title"><h3>'+esc(task.title)+'</h3>'
+          + '<span class="tag prio-'+task.priority+'">'+task.priority+'</span>'
+          + '<span class="tag ver">'+esc(task.version)+'</span>'
+          + (met?"":'<span class="tag" style="background:#FDF6F5;color:#B04A3F">被阻塞</span>')
+          + '</div>'
+          + '<div class="t-meta">'+deps
+            + (NOW[task.id] ? '<span class="tag" style="background:'+(NOW[task.id].lvl==="partial"?"#FBE8C4":NOW[task.id].lvl==="done"?"#D5F0E1":"#E6E9F0")+';color:'+(NOW[task.id].lvl==="partial"?"#8A5B0A":NOW[task.id].lvl==="done"?"#0F6B3E":"#5A6273")+'">现状 · '+NOW_LABEL[NOW[task.id].lvl]+'</span>' : "")
+            + '<span>验收 '+st.check.filter(Boolean).length+'/'+task.accept.length+'</span></div>'
+        + '</div>'
+        + '<div class="t-right">'
+          + '<select class="status-sel '+info.cls+'" data-status="'+task.id+'">'
+          + Object.keys(STATUS).map(k=>'<option value="'+k+'" '+(k===st.status?"selected":"")+'>'+STATUS[k].label+'</option>').join("")
+          + '</select>'
+          + '<span class="caret">▼</span>'
+        + '</div>'
+      + '</div>'
+      + '<div class="t-prog"><i style="width:'+(ratio*100).toFixed(0)+'%"></i></div>'
+      + '<div class="t-body">'
+        + '<div class="sec"><h5>目标</h5><p>'+esc(task.goal)+'</p></div>'
+        + (NOW[task.id] ? '<div class="now '+NOW[task.id].lvl+'"><span class="lvl">'+NOW_LABEL[NOW[task.id].lvl]+'</span><span><b style="font-weight:700">代码现状：</b>'+esc(NOW[task.id].text)+'</span></div>' : "")
+        + '<div class="sec"><h5>范围与内容</h5><ul class="bullets">'+items+'</ul></div>'
+        + '<div class="sec"><h5>验收标准</h5><div class="accept">'+accept+'</div>'+hint+'</div>'
+        + (task.risk?'<div class="risk"><b>风险：</b>'+esc(task.risk)+'</div>':"")
+        + '<details class="deliver"><summary>交付记录（按第 6 节模板）</summary>'+fields+'</details>'
+      + '</div>'
+    + '</section>';
+  }).join("");
+}
+
+function renderAll(){
+  renderTop(); renderRoad(); renderAdvice(); renderConstraints(); renderBoard();
+}
+
+/* ============================ 事件 ============================ */
+document.addEventListener("click", e=>{
+  const jump = e.target.closest("[data-jump]");
+  if(jump){
+    const id = jump.dataset.jump;
+    ui.open.add(id);
+    document.querySelectorAll(".task").forEach(t=>{
+      if(t.dataset.task===id) t.classList.add("open");
+    });
+    const el = document.querySelector('.task[data-task="'+id+'"]');
+    if(el) el.scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
+  const head = e.target.closest("[data-toggle]");
+  if(head && !e.target.closest("select")){
+    const id = head.dataset.toggle;
+    ui.open.has(id) ? ui.open.delete(id) : ui.open.add(id);
+    const card = head.closest(".task");
+    card.classList.toggle("open");
+    return;
+  }
+  const step = e.target.closest("[data-phase]");
+  if(step){
+    ui.phase = ui.phase===step.dataset.phase ? null : step.dataset.phase;
+    renderAll();
+    return;
+  }
+  const chip = e.target.closest("[data-prio],[data-stat]");
+  if(chip){
+    if(chip.dataset.prio!==undefined){
+      ui.prio = chip.dataset.prio;
+      document.querySelectorAll("#fPrio .chip").forEach(c=>c.classList.toggle("on", c===chip));
+    }
+    if(chip.dataset.stat!==undefined){
+      ui.stat = chip.dataset.stat;
+      document.querySelectorAll("#fStat .chip").forEach(c=>c.classList.toggle("on", c===chip));
+    }
+    renderBoard();
+    return;
+  }
+});
+
+document.addEventListener("change", e=>{
+  const sel = e.target.closest("[data-status]");
+  if(sel){
+    const id = sel.dataset.status;
+    state.tasks[id].status = sel.value;
+    save();
+    if(sel.value==="done" && state.tasks[id].check.some(c=>!c)){
+      toast(id+" 已标为已验收，但验收项尚未全部勾选");
+    }
+    renderAll();
+    return;
+  }
+  const ck = e.target.closest("[data-ck]");
+  if(ck){
+    const id = ck.dataset.ck, i = +ck.dataset.i;
+    state.tasks[id].check[i] = ck.checked;
+    save();
+    const card = ck.closest(".task");
+    card.querySelector(".t-prog i").style.width = (checkedRatio(id)*100).toFixed(0)+"%";
+    ck.closest(".ck").classList.toggle("done", ck.checked);
+    const meta = card.querySelector(".t-meta span:last-child");
+    if(meta) meta.textContent = "验收 "+state.tasks[id].check.filter(Boolean).length+"/"+byId(id).accept.length;
+    if(checkedRatio(id)===1) renderBoard();
+    return;
+  }
+  const con = e.target.closest("[data-con]");
+  if(con){
+    state.constraints[+con.dataset.con] = con.checked;
+    save();
+    con.closest(".ck").classList.toggle("done", con.checked);
+    return;
+  }
+});
+
+document.addEventListener("input", e=>{
+  const ta = e.target.closest("[data-f]");
+  if(ta){
+    state.tasks[ta.dataset.f].deliver[ta.dataset.k] = ta.value;
+    save();
+    return;
+  }
+  if(e.target.id==="search"){
+    ui.q = e.target.value.trim();
+    renderBoard();
+  }
+});
+
+document.getElementById("fReady").addEventListener("click", function(){
+  ui.ready = !ui.ready;
+  this.classList.toggle("on", ui.ready);
+  renderBoard();
+});
+
+/* ============================ 导出 ============================ */
+function stamp(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,"0");
+  return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
+}
+
+document.getElementById("btnExpMd").addEventListener("click", ()=>{
+  // 导出前把当前 DOM 里的输入同步回 state，避免个别 input 事件未触发导致丢内容
+  document.querySelectorAll("[data-f]").forEach(ta=>{
+    state.tasks[ta.dataset.f].deliver[ta.dataset.k] = ta.value;
+  });
+  const L = [];
+  L.push("# SilverEnchantments 任务交付记录");
+  L.push("");
+  L.push("导出时间："+new Date().toLocaleString("zh-CN")+"　基线：v2.0 / Paper 1.21.4 / Java 21");
+  L.push("");
+  L.push("## 进度总览");
+  L.push("");
+  L.push("| 编号 | 任务 | 优先级 | 建议版本 | 状态 | 验收项 |");
+  L.push("|---|---|---|---|---|---|");
+  for(const t of TASKS){
+    const st = state.tasks[t.id];
+    L.push("| "+t.id+" | "+t.title+" | "+t.priority+" | "+t.version+" | "+STATUS[st.status].label
+      +" | "+st.check.filter(Boolean).length+"/"+t.accept.length+" |");
+  }
+  L.push("");
+  for(const t of TASKS){
+    const st = state.tasks[t.id];
+    const anyCheck = st.check.some(Boolean);
+    const anyField = Object.values(st.deliver).some(v=>v && v.trim());
+    if(st.status==="todo" && !anyCheck && !anyField) continue;
+    L.push("## "+t.id+" — "+t.title);
+    L.push("");
+    L.push("- 任务编号 / 状态："+t.id+" / "+STATUS[st.status].label);
+    if(NOW[t.id]) L.push("- 代码现状（"+NOW_LABEL[NOW[t.id].lvl]+"）："+NOW[t.id].text);
+    L.push("- 验收清单：");
+    t.accept.forEach((a,i)=>L.push("  - ["+(st.check[i]?"x":" ")+"] "+a));
+    for(const f of FIELDS){
+      const v = (st.deliver[f.k]||"").trim();
+      L.push("- "+f.label+"：");
+      if(v){ v.split("\n").forEach(function(x){ L.push("  "+x); }); }
+      else { L.push("  （未填写）"); }
+    }
+    L.push("");
+  }
+  download("silverenchant-tasks-"+stamp()+".md", L.join("\n"), "text/markdown");
+  toast("已导出 Markdown");
+});
+
+document.getElementById("btnExpJson").addEventListener("click", ()=>{
+  download("silverenchant-tasks-"+stamp()+".json", JSON.stringify(state,null,2), "application/json");
+  toast("已导出 JSON（可换机导入）");
+});
+
+document.getElementById("btnImport").addEventListener("click", ()=>{
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".json,application/json";
+  inp.onchange = () => {
+    const f = inp.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const data = JSON.parse(r.result);
+        if(!data.tasks) throw new Error("格式不对");
+        localStorage.setItem(KEY, JSON.stringify(data));
+        state = load();
+        renderAll();
+        toast("已导入");
+      }catch(err){ toast("导入失败："+err.message); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+});
+
+document.getElementById("btnReset").addEventListener("click", ()=>{
+  if(!confirm("确定清空所有状态、勾选与交付记录？此操作不可撤销。")) return;
+  state = blank(); save(); ui.open.clear(); renderAll();
+  toast("已重置");
+});
+
+function download(name, text, type){
+  const blob = new Blob([text], {type:type+";charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1500);
+}
+
+/* ============================ 启动 ============================ */
+renderAll();
+</script>
+</body>
+</html>

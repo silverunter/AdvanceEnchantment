@@ -1,0 +1,46 @@
+# 附魔台 / 村民 / 战利品 / 铁砧 的权重与等级范围都可以单独调整
+# 数值全部支持表达式，%level% 为当前等级，%max_level% 为等级上限
+id: lightning
+# 旧版 ID 为 lighting，保留别名让老物品继续生效
+aliases: [lighting]
+display-name: "<gradient:#facc15:#fb923c>雷击</gradient>"
+description:
+  - "<gray>命中目标时有 <yellow>%chance%%</yellow> 几率召来闪电"
+  - "<gray>并造成额外 <red>%damage%</red> 点伤害"
+max-level: 5
+rarity: rare
+type: normal
+targets: [SWORD, AXE]
+
+placeholder:
+  chance: "10 * %level%"
+  damage: "1 + 0.5 * %level%"
+
+acquisition:
+  enchanting-table:
+    enabled: true
+    weight: 14
+    min-level: 1
+    max-level: 3
+  villager:
+    enabled: true
+    weight: 12
+    price: 18
+    min-level: 1
+    max-level: 3
+  loot:
+    enabled: true
+    weight: 10
+    min-level: 1
+    max-level: 2
+  anvil: true
+  book: true
+
+effects:
+  - id: lightning
+    triggers: [melee_attack]
+    damage: "%damage%"
+    effect-only: true
+    conditions:
+      - id: chance
+        chance: "%chance% / 100"

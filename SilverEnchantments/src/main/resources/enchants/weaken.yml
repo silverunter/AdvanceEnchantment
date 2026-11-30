@@ -1,0 +1,59 @@
+id: weaken
+display-name: "<gradient:#a16207:#f59e0b>虚弱</gradient>"
+description:
+  - "<gray>命中目标时有 <yellow>%chance%%</yellow> 几率使其虚弱"
+  - "<gray>并降低移动速度与挖掘速度"
+max-level: 3
+rarity: rare
+type: normal
+targets: [SWORD, AXE]
+
+placeholder:
+  chance: "15 * %level%"
+  duration: "60 * %level%"
+  seconds: "%duration% / 20"
+  amplifier: "max(0, %level% - 1)"
+
+conditions:
+  - id: chance
+    chance: "%chance% / 100"
+
+acquisition:
+  enchanting-table:
+    enabled: true
+    weight: 9
+    min-level: 1
+    max-level: 2
+  villager:
+    enabled: true
+    weight: 7
+    price: 28
+    min-level: 1
+    max-level: 2
+  loot:
+    enabled: true
+    weight: 7
+    min-level: 1
+    max-level: 2
+  anvil: true
+  book: true
+
+effects:
+  - id: potion_effect
+    triggers: [melee_attack]
+    effect: weakness
+    target: victim
+    duration: "%duration%"
+    amplifier: "%amplifier%"
+  - id: potion_effect
+    triggers: [melee_attack]
+    effect: slowness
+    target: victim
+    duration: "%duration%"
+    amplifier: 0
+  - id: potion_effect
+    triggers: [melee_attack]
+    effect: mining_fatigue
+    target: victim
+    duration: "%duration%"
+    amplifier: 0

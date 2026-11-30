@@ -1,0 +1,45 @@
+id: explosion
+display-name: "<gradient:#f97316:#dc2626>爆炸</gradient>"
+description:
+  - "<gray>命中目标时有 <red>%chance%%</red> 几率引发爆炸"
+  - "<gray>对周围敌人造成 <red>%damage%</red> 点范围伤害"
+max-level: 3
+rarity: epic
+type: normal
+targets: [SWORD, AXE]
+
+placeholder:
+  chance: "12 * %level%"
+  power: "0.5 + 0.5 * %level%"
+  damage: "1.5 * %level%"
+
+acquisition:
+  enchanting-table:
+    enabled: true
+    weight: 9
+    min-level: 1
+    max-level: 2
+  villager:
+    enabled: true
+    weight: 7
+    price: 26
+    min-level: 1
+    max-level: 2
+  loot:
+    enabled: true
+    weight: 7
+    min-level: 1
+    max-level: 2
+  anvil: true
+  book: true
+
+effects:
+  - id: explosion
+    triggers: [melee_attack]
+    power: "%power%"
+    damage: "%damage%"
+    # 爆炸只做视觉与范围伤害，不会破坏地形
+    break-blocks: false
+    conditions:
+      - id: chance
+        chance: "%chance% / 100"
